@@ -3,20 +3,21 @@
 from __future__ import annotations
 
 import os
+import sys
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
-os.environ.setdefault("NUMBA_NUM_THREADS", "1")
+if "numba" not in sys.modules:
+    os.environ.setdefault("NUMBA_NUM_THREADS", "1")
 
 import argparse
 import inspect
 import json
 import logging
 import math
-import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -304,6 +305,10 @@ def compress_radial_outliers(
     excess_scale: float = 0.30,
 ) -> np.ndarray:
     """Smoothly compress extreme radial outlier islands without perturbing bulk points."""
+    if not math.isfinite(fence_iqr) or fence_iqr < 0.0:
+        raise ValueError(f"fence_iqr must be finite and >= 0, got {fence_iqr}")
+    if not math.isfinite(excess_scale) or excess_scale <= 0.0:
+        raise ValueError(f"excess_scale must be finite and > 0, got {excess_scale}")
     pos = np.array(coords, dtype=np.float64, copy=True)
     if pos.shape[0] < 10:
         return pos
@@ -321,7 +326,7 @@ def compress_radial_outliers(
     mask = r > r_fence
     if np.any(mask):
         over = r[mask] - r_fence
-        new_r = r_fence + r_excess_max * np.log1p(over / max(r_excess_max, 1e-9))
+        new_r = r_fence + r_excess_max * np.log1p(over / r_excess_max)
         scale = new_r / np.maximum(r[mask], 1e-12)
         pos[mask] = med + vec[mask] * scale[:, None]
     return pos
@@ -333,9 +338,11 @@ def normalize_aspect_preserving(
     high: float = 0.94,
     max_aspect_squeeze: float = 1.0,
 ) -> np.ndarray:
-    """Normalize into `[low, high]^2` centered at `(0.5, 0.5)`, optionally easing minor-axis squeeze."""
-    if max_aspect_squeeze < 1.0:
-        raise ValueError(f"max_aspect_squeeze must be >= 1.0, got {max_aspect_squeeze}")
+    """Normalize into `[low, high]^2` centered at the midpoint, optionally easing minor-axis squeeze."""
+    if not (math.isfinite(low) and math.isfinite(high)) or low > high:
+        raise ValueError(f"low ({low}) and high ({high}) must be finite with low <= high")
+    if not math.isfinite(max_aspect_squeeze) or max_aspect_squeeze < 1.0:
+        raise ValueError(f"max_aspect_squeeze must be finite and >= 1.0, got {max_aspect_squeeze}")
     out = np.empty_like(coords, dtype=np.float64)
     if coords.shape[0] == 0:
         return out
@@ -371,17 +378,27 @@ def relax_box_overlaps(
     clamp_high: float = 0.97,
 ) -> np.ndarray:
     """Deterministic pairwise box-overlap relaxation with symmetric re-centering in `[0, 1]^2`."""
-    if clamp_low > clamp_high:
-        raise ValueError(f"clamp_low ({clamp_low}) must be <= clamp_high ({clamp_high})")
+    if iterations < 0:
+        raise ValueError(f"iterations must be >= 0, got {iterations}")
+    if not math.isfinite(damping) or damping <= 0.0:
+        raise ValueError(f"damping must be finite and > 0, got {damping}")
+    if not (math.isfinite(clamp_low) and math.isfinite(clamp_high)) or clamp_low > clamp_high:
+        raise ValueError(
+            f"clamp_low ({clamp_low}) and clamp_high ({clamp_high}) must be finite with clamp_low <= clamp_high"
+        )
     pos = np.array(coords, dtype=np.float64, copy=True)
     k_count = pos.shape[0]
     if k_count <= 1:
         return np.clip(pos, clamp_low, clamp_high)
 
     box_size = min(0.055, 0.78 / math.sqrt(max(k_count, 1)))
+    target_box = box_size + 1e-6
+    step_cap = box_size * 0.50
+    momentum_beta = 0.45
     tri_i, tri_j = np.triu_indices(k_count, k=1)
     avail = clamp_high - clamp_low
     mid = 0.5 * (clamp_low + clamp_high)
+    vel = np.zeros_like(pos)
 
     for _ in range(iterations):
         dx = pos[tri_j, 0] - pos[tri_i, 0]
@@ -414,22 +431,27 @@ def relax_box_overlaps(
 
         abs_ux = np.abs(ux)
         abs_uy = np.abs(uy)
-        tx = np.where(abs_ux > 1e-12, (box_size - np.abs(odx)) / np.maximum(abs_ux, 1e-12), np.inf)
-        ty = np.where(abs_uy > 1e-12, (box_size - np.abs(ody)) / np.maximum(abs_uy, 1e-12), np.inf)
+        tx = np.where(abs_ux > 1e-12, (target_box - np.abs(odx)) / np.maximum(abs_ux, 1e-12), np.inf)
+        ty = np.where(abs_uy > 1e-12, (target_box - np.abs(ody)) / np.maximum(abs_uy, 1e-12), np.inf)
         sep_needed = np.minimum(tx, ty)
-
-        # Degree-normalized step damping avoids oscillation when nodes overlap multiple neighbors.
-        deg = np.zeros(k_count, dtype=np.float64)
-        np.add.at(deg, ii, 1.0)
-        np.add.at(deg, jj, 1.0)
 
         push = 0.5 * damping * sep_needed
         delta = np.stack((ux * push, uy * push), axis=1)
         disp = np.zeros_like(pos)
         np.add.at(disp, ii, -delta)
         np.add.at(disp, jj, delta)
-        disp /= np.maximum(1.0, np.sqrt(deg))[:, None]
-        pos = pos + disp
+
+        # Cap per-node displacement and apply adaptive-restart momentum to clear wide dense clusters
+        # without oscillation or neighbor crossover.
+        step_norm = np.hypot(disp[:, 0], disp[:, 1])
+        too_big = step_norm > step_cap
+        if np.any(too_big):
+            disp[too_big] *= (step_cap / step_norm[too_big])[:, None]
+
+        dot = vel[:, 0] * disp[:, 0] + vel[:, 1] * disp[:, 1]
+        vel[dot <= 0.0] = 0.0
+        vel = momentum_beta * vel + disp
+        pos = pos + vel
 
         # Re-center symmetrically inside [clamp_low, clamp_high] so expansion never piles on one wall.
         mins = pos.min(axis=0)
@@ -455,7 +477,11 @@ def relax_box_overlaps(
 
 def compute_umap_layout(embeddings: np.ndarray) -> tuple[np.ndarray, int]:
     """Compute UMAP 2D coordinates, tame extreme outliers, normalize, and relax overlaps."""
+    if embeddings.ndim != 2:
+        raise ValueError(f"embeddings must be 2D, got shape {embeddings.shape}")
     k_count = embeddings.shape[0]
+    if k_count == 0:
+        return np.empty((0, 2), dtype=np.float64), 0
     eff_neighbors = min(UMAP_N_NEIGHBORS, max(2, k_count - 1))
     init_mode = "random" if k_count < 4 else "spectral"
 

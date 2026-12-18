@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
 import pytest
 
 from pipeline.build_map import (
+    REPO_ROOT,
     UMAP_MIN_DIST,
     UMAP_N_NEIGHBORS,
     compress_radial_outliers,
@@ -73,6 +75,23 @@ def test_compress_radial_outliers_handles_degenerate_and_small_inputs() -> None:
     circle = np.stack([np.cos(theta), np.sin(theta)], axis=1)
     assert np.allclose(compress_radial_outliers(circle), circle)
 
+    # Scale invariance across tiny coordinate magnitudes (e.g. 1e-10, where q75 > 1e-12)
+    rng = np.random.default_rng(99)
+    unit_pts = np.vstack([rng.normal(size=(20, 2)), [[100.0, 0.0]]])
+    tiny_scale = 1e-10
+    unit_out = compress_radial_outliers(unit_pts)
+    tiny_out = compress_radial_outliers(unit_pts * tiny_scale)
+    assert np.allclose(tiny_out / tiny_scale, unit_out, rtol=1e-9, atol=1e-9)
+
+    with pytest.raises(ValueError, match="fence_iqr"):
+        compress_radial_outliers(unit_pts, fence_iqr=-1.0)
+    with pytest.raises(ValueError, match="fence_iqr"):
+        compress_radial_outliers(unit_pts, fence_iqr=float("nan"))
+    with pytest.raises(ValueError, match="excess_scale"):
+        compress_radial_outliers(unit_pts, excess_scale=0.0)
+    with pytest.raises(ValueError, match="excess_scale"):
+        compress_radial_outliers(unit_pts, excess_scale=float("inf"))
+
 
 def test_normalize_aspect_preserving_edge_cases_and_aspect_easing() -> None:
     assert normalize_aspect_preserving(np.empty((0, 2), dtype=np.float64)).shape == (0, 2)
@@ -101,6 +120,14 @@ def test_normalize_aspect_preserving_edge_cases_and_aspect_easing() -> None:
 
     with pytest.raises(ValueError, match="max_aspect_squeeze"):
         normalize_aspect_preserving(rect, max_aspect_squeeze=0.9)
+    with pytest.raises(ValueError, match="max_aspect_squeeze"):
+        normalize_aspect_preserving(rect, max_aspect_squeeze=float("nan"))
+    with pytest.raises(ValueError, match="max_aspect_squeeze"):
+        normalize_aspect_preserving(rect, max_aspect_squeeze=float("inf"))
+    with pytest.raises(ValueError, match="low"):
+        normalize_aspect_preserving(rect, low=0.9, high=0.1)
+    with pytest.raises(ValueError, match="low"):
+        normalize_aspect_preserving(rect, low=float("nan"), high=0.9)
 
 
 def test_relax_box_overlaps_edge_cases_determinism_and_centering() -> None:
@@ -125,9 +152,33 @@ def test_relax_box_overlaps_edge_cases_determinism_and_centering() -> None:
 
     with pytest.raises(ValueError, match="clamp_low"):
         relax_box_overlaps(dup, clamp_low=0.8, clamp_high=0.2)
+    with pytest.raises(ValueError, match="clamp_low"):
+        relax_box_overlaps(dup, clamp_low=float("nan"), clamp_high=0.9)
+    with pytest.raises(ValueError, match="iterations"):
+        relax_box_overlaps(dup, iterations=-1)
+    with pytest.raises(ValueError, match="damping"):
+        relax_box_overlaps(dup, damping=0.0)
+    with pytest.raises(ValueError, match="damping"):
+        relax_box_overlaps(dup, damping=-0.5)
+
+    # Worst-case 330 coincident points must separate with zero overlaps at CanvasMap tile size
+    coincident = np.full((330, 2), 0.5, dtype=np.float64)
+    spread = relax_box_overlaps(coincident, clamp_low=0.03, clamp_high=0.97)
+    assert np.all((spread >= 0.03) & (spread <= 0.97))
+    web_tile = min(0.052, 0.72 / math.sqrt(330))
+    ti, tj = np.triu_indices(330, k=1)
+    ov = int(np.sum((np.abs(spread[tj, 0] - spread[ti, 0]) < web_tile) & (np.abs(spread[tj, 1] - spread[ti, 1]) < web_tile)))
+    assert ov == 0, f"Expected 0 web-tile overlaps for 330 coincident points, found {ov}"
 
 
 def test_compute_umap_layout_small_n_and_determinism() -> None:
+    empty_coords, empty_eff = compute_umap_layout(np.empty((0, 16), dtype=np.float32))
+    assert empty_coords.shape == (0, 2)
+    assert empty_eff == 0
+
+    with pytest.raises(ValueError, match="2D"):
+        compute_umap_layout(np.zeros((16,), dtype=np.float32))
+
     rng = np.random.default_rng(7)
     for k in (1, 2, 3, 12):
         embs = rng.normal(size=(k, 16)).astype(np.float32)
@@ -141,8 +192,84 @@ def test_compute_umap_layout_small_n_and_determinism() -> None:
         assert np.allclose(coords_a, coords_b, atol=1e-12)
 
 
+def test_compute_umap_layout_handles_dense_clique_without_overlaps() -> None:
+    rng = np.random.default_rng(0)
+    bulk = rng.normal(size=(300, 32)).astype(np.float32)
+    clique = np.tile(np.eye(1, 32, 0, dtype=np.float32), (20, 1)) + rng.normal(
+        0.0, 1e-3, (20, 32)
+    ).astype(np.float32)
+    embs = np.vstack([bulk, clique])
+    embs /= np.linalg.norm(embs, axis=1, keepdims=True)
+
+    coords, eff = compute_umap_layout(embs)
+    assert coords.shape == (320, 2)
+    assert eff == UMAP_N_NEIGHBORS
+    assert np.all((coords >= 0.03) & (coords <= 0.97))
+
+    web_tile = min(0.052, 0.72 / math.sqrt(320))
+    ti, tj = np.triu_indices(320, k=1)
+    dx = np.abs(coords[tj, 0] - coords[ti, 0])
+    dy = np.abs(coords[tj, 1] - coords[ti, 1])
+    assert int(np.sum((dx < web_tile) & (dy < web_tile))) == 0
+
+
+def test_compute_umap_layout_umap_05x_signature_guard(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen_kwargs: dict[str, object] = {}
+
+    class LegacyUMAP:
+        def __init__(
+            self,
+            n_neighbors: int = 15,
+            min_dist: float = 0.1,
+            metric: str = "euclidean",
+            init: str = "spectral",
+            random_state: int | None = None,
+            n_jobs: int = -1,
+        ) -> None:
+            seen_kwargs.update(
+                n_neighbors=n_neighbors,
+                min_dist=min_dist,
+                metric=metric,
+                init=init,
+                random_state=random_state,
+                n_jobs=n_jobs,
+            )
+
+        def fit_transform(self, x: np.ndarray) -> np.ndarray:
+            idx = np.arange(x.shape[0], dtype=np.float64)
+            return np.stack([np.cos(idx), np.sin(idx)], axis=1)
+
+    monkeypatch.setattr("pipeline.build_map.umap.UMAP", LegacyUMAP)
+    embs = np.eye(6, dtype=np.float32)
+    coords, eff = compute_umap_layout(embs)
+    assert coords.shape == (6, 2)
+    assert eff == 5
+    assert "compatibility_layout" not in seen_kwargs
+    assert seen_kwargs["n_jobs"] == 1
+
+
+def test_import_umap_before_build_map_does_not_crash_numba() -> None:
+    script = (
+        "import umap, numpy as np\n"
+        "from pipeline.build_map import compute_umap_layout\n"
+        "rng = np.random.default_rng(0)\n"
+        "embs = rng.normal(size=(16, 8)).astype(np.float32)\n"
+        "embs /= np.linalg.norm(embs, axis=1, keepdims=True)\n"
+        "coords, _ = compute_umap_layout(embs)\n"
+        "assert coords.shape == (16, 2)\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Subprocess failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+
+
 def test_live_catalog_map_view_balance_and_non_overlap() -> None:
-    catalog_path = Path("/Users/likr/suite-sparse-catalog/web/public/data/catalog.json")
+    catalog_path = REPO_ROOT / "web" / "public" / "data" / "catalog.json"
     if not catalog_path.is_file():
         pytest.skip("web/public/data/catalog.json not yet generated")
 
