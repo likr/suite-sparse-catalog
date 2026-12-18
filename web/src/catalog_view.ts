@@ -69,7 +69,7 @@ export class CatalogView {
       img.decoding = "async";
       img.width = 256;
       img.height = 256;
-      img.alt = `${matrix.id} (${matrix.kind}) visual structure`;
+      img.alt = "";
       thumbWrap.appendChild(img);
 
       const body = document.createElement("div");

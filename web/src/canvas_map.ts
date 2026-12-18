@@ -1,5 +1,5 @@
 import { SpriteAtlas } from "./atlas.ts";
-import { formatCompact, formatInteger, formatMatrixProperties } from "./state.ts";
+import { formatCompact, formatInteger, formatMatrixProperties, formatZoomPercent } from "./state.ts";
 import type { CatalogData, CatalogMatrix } from "./types.ts";
 
 export interface CanvasMapOptions {
@@ -11,6 +11,9 @@ export interface CanvasMapOptions {
   hoverStatsEl: HTMLElement;
   hoverPropsEl: HTMLElement;
   zoomReadoutEl: HTMLElement;
+  zoomInBtn: HTMLButtonElement;
+  zoomOutBtn: HTMLButtonElement;
+  zoomResetBtn: HTMLButtonElement;
   emptyEl: HTMLElement;
   isModalOpen: () => boolean;
   onSelectMatrix: (matrix: CatalogMatrix) => void;
@@ -52,8 +55,13 @@ interface LocatePulse {
 
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 24;
+const ZOOM_BUTTON_FACTOR = 1.35;
 const MORPH_DURATION_MS = 600;
 const PULSE_DURATION_MS = 1800;
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 function easeInOutCubic(t: number): number {
   const x = Math.max(0, Math.min(1, t));
@@ -74,6 +82,9 @@ export class CanvasMap {
   private readonly hoverStatsEl: HTMLElement;
   private readonly hoverPropsEl: HTMLElement;
   private readonly zoomReadoutEl: HTMLElement;
+  private readonly zoomInBtn: HTMLButtonElement;
+  private readonly zoomOutBtn: HTMLButtonElement;
+  private readonly zoomResetBtn: HTMLButtonElement;
   private readonly emptyEl: HTMLElement;
   private readonly isModalOpen: () => boolean;
   private readonly onSelectMatrix: (matrix: CatalogMatrix) => void;
@@ -148,6 +159,9 @@ export class CanvasMap {
     this.hoverStatsEl = options.hoverStatsEl;
     this.hoverPropsEl = options.hoverPropsEl;
     this.zoomReadoutEl = options.zoomReadoutEl;
+    this.zoomInBtn = options.zoomInBtn;
+    this.zoomOutBtn = options.zoomOutBtn;
+    this.zoomResetBtn = options.zoomResetBtn;
     this.emptyEl = options.emptyEl;
     this.isModalOpen = options.isModalOpen;
     this.onSelectMatrix = options.onSelectMatrix;
@@ -158,6 +172,7 @@ export class CanvasMap {
     this.resizeObserver = new ResizeObserver(() => this.updateCanvasSize());
     this.resizeObserver.observe(this.canvas.parentElement ?? this.canvas);
     this.updateCanvasSize();
+    this.updateZoomControls();
     this.bindEvents();
   }
 
@@ -186,7 +201,7 @@ export class CanvasMap {
 
     this.computeLayoutBounds();
     this.updateCanvasSize();
-    this.updateZoomReadout();
+    this.updateZoomControls();
     this.requestRender();
   }
 
@@ -219,7 +234,7 @@ export class CanvasMap {
 
   setLayoutMode(mode: "map" | "grid", animate = true): void {
     const target = mode === "grid" ? 1 : 0;
-    if (!animate) {
+    if (!animate || prefersReducedMotion()) {
       this.blend = target;
       this.morphFrom = target;
       this.morphTo = target;
@@ -239,12 +254,12 @@ export class CanvasMap {
 
   resetCamera(animate = true): void {
     this.clearHover();
-    if (!animate) {
+    if (!animate || prefersReducedMotion()) {
       this.camAnim = null;
       this.zoom = 1;
       this.panX = 0;
       this.panY = 0;
-      this.updateZoomReadout();
+      this.updateZoomControls();
       this.requestRender();
       return;
     }
@@ -261,7 +276,15 @@ export class CanvasMap {
     const targetPanX = -(node.umapX - this.mapBounds.cx) * base * targetZoom;
     const targetPanY = -(node.umapY - this.mapBounds.cy) * base * targetZoom;
 
-    this.animateCameraTo(targetZoom, targetPanX, targetPanY, MORPH_DURATION_MS);
+    if (prefersReducedMotion()) {
+      this.camAnim = null;
+      this.zoom = targetZoom;
+      this.panX = targetPanX;
+      this.panY = targetPanY;
+      this.updateZoomControls();
+    } else {
+      this.animateCameraTo(targetZoom, targetPanX, targetPanY, MORPH_DURATION_MS);
+    }
     this.pulse = {
       matrixId: id,
       startTime: performance.now(),
@@ -374,6 +397,7 @@ export class CanvasMap {
       fromPanY: this.panY,
       toPanY,
     };
+    this.updateZoomControls();
     this.requestRender();
   }
 
@@ -403,6 +427,12 @@ export class CanvasMap {
     };
   }
 
+  private zoomBy(factor: number): void {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    this.zoomAt(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, factor);
+  }
+
   private zoomAt(clientX: number, clientY: number, factor: number): void {
     const rect = this.canvas.getBoundingClientRect();
     const cx = clientX - rect.left;
@@ -418,12 +448,22 @@ export class CanvasMap {
     this.panX = cx - originX - (wx - bounds.cx) * scale;
     this.panY = cy - originY - (wy - bounds.cy) * scale;
     this.camAnim = null;
-    this.updateZoomReadout();
+    this.updateZoomControls();
     this.requestRender();
   }
 
-  private updateZoomReadout(): void {
-    this.zoomReadoutEl.textContent = `${this.zoom.toFixed(this.zoom >= 10 ? 0 : 1)}×`;
+  private updateZoomControls(): void {
+    this.zoomReadoutEl.textContent = formatZoomPercent(this.zoom);
+    const atMin = this.zoom <= MIN_ZOOM + 1e-3;
+    const atMax = this.zoom >= MAX_ZOOM - 1e-3;
+    const atDefault =
+      !this.camAnim &&
+      Math.abs(this.zoom - 1) < 1e-3 &&
+      Math.abs(this.panX) < 0.5 &&
+      Math.abs(this.panY) < 0.5;
+    this.zoomOutBtn.setAttribute("aria-disabled", atMin ? "true" : "false");
+    this.zoomInBtn.setAttribute("aria-disabled", atMax ? "true" : "false");
+    this.zoomResetBtn.setAttribute("aria-disabled", atDefault ? "true" : "false");
   }
 
   private updateCanvasSize(): void {
@@ -453,6 +493,22 @@ export class CanvasMap {
     window.addEventListener("blur", this.handleWindowBlur);
     window.addEventListener("resize", this.handleViewportResize);
     window.visualViewport?.addEventListener("resize", this.handleViewportResize);
+
+    this.zoomInBtn.addEventListener("click", () => {
+      if (this.zoomInBtn.getAttribute("aria-disabled") === "true") return;
+      this.onInteract?.();
+      this.zoomBy(ZOOM_BUTTON_FACTOR);
+    });
+    this.zoomOutBtn.addEventListener("click", () => {
+      if (this.zoomOutBtn.getAttribute("aria-disabled") === "true") return;
+      this.onInteract?.();
+      this.zoomBy(1 / ZOOM_BUTTON_FACTOR);
+    });
+    this.zoomResetBtn.addEventListener("click", () => {
+      if (this.zoomResetBtn.getAttribute("aria-disabled") === "true") return;
+      this.onInteract?.();
+      this.resetCamera(true);
+    });
 
     this.canvas.addEventListener("pointerdown", (e) => {
       if (!this.active || this.isModalOpen() || e.button !== 0) return;
@@ -540,6 +596,7 @@ export class CanvasMap {
         if (this.dragDistance > 4) {
           this.clearHover();
         }
+        this.updateZoomControls();
         this.requestRender();
         return;
       }
@@ -653,6 +710,7 @@ export class CanvasMap {
           e.preventDefault();
           this.panX += step;
           this.camAnim = null;
+          this.updateZoomControls();
           this.requestRender();
           break;
         case "ArrowRight":
@@ -661,6 +719,7 @@ export class CanvasMap {
           e.preventDefault();
           this.panX -= step;
           this.camAnim = null;
+          this.updateZoomControls();
           this.requestRender();
           break;
         case "ArrowUp":
@@ -669,6 +728,7 @@ export class CanvasMap {
           e.preventDefault();
           this.panY += step;
           this.camAnim = null;
+          this.updateZoomControls();
           this.requestRender();
           break;
         case "ArrowDown":
@@ -677,17 +737,18 @@ export class CanvasMap {
           e.preventDefault();
           this.panY -= step;
           this.camAnim = null;
+          this.updateZoomControls();
           this.requestRender();
           break;
         case "+":
         case "=":
           e.preventDefault();
-          this.zoomAt(centerX, centerY, 1.25);
+          this.zoomAt(centerX, centerY, ZOOM_BUTTON_FACTOR);
           break;
         case "-":
         case "_":
           e.preventDefault();
-          this.zoomAt(centerX, centerY, 0.8);
+          this.zoomAt(centerX, centerY, 1 / ZOOM_BUTTON_FACTOR);
           break;
         case "0":
         case "r":
@@ -829,12 +890,12 @@ export class CanvasMap {
       this.zoom = this.camAnim.fromZoom + (this.camAnim.toZoom - this.camAnim.fromZoom) * eased;
       this.panX = this.camAnim.fromPanX + (this.camAnim.toPanX - this.camAnim.fromPanX) * eased;
       this.panY = this.camAnim.fromPanY + (this.camAnim.toPanY - this.camAnim.fromPanY) * eased;
-      this.updateZoomReadout();
       if (t >= 1) {
         this.camAnim = null;
       } else {
         keepAnimating = true;
       }
+      this.updateZoomControls();
     }
 
     if (this.pulse) {
@@ -894,7 +955,8 @@ export class CanvasMap {
         continue;
       }
 
-      const alpha = !node.matched ? 0.12 : hoveredNode ? 0.36 : 0.96;
+      const isPulsed = this.pulse !== null && this.pulse.matrixId === node.matrix.id;
+      const alpha = isPulsed ? 1 : !node.matched ? 0.12 : hoveredNode ? 0.36 : 0.96;
       this.drawTileBox(ctx, node, sx, sy, sizePx, alpha, "rgba(148, 163, 184, 0.14)", 1);
     }
 

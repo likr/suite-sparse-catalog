@@ -1,9 +1,11 @@
 import { SpriteAtlas } from "./atlas.ts";
-import { assetUrl, formatInteger, formatMatrixProperties } from "./state.ts";
+import { assetUrl, formatInteger, formatMatrixProperties, formatZoomPercent } from "./state.ts";
 import type { CatalogMatrix } from "./types.ts";
 
 export interface DetailModalOptions {
   dialog: HTMLDialogElement;
+  detailBodyEl: HTMLElement;
+  metaColumnEl: HTMLElement;
   titleEl: HTMLElement;
   kindBadgeEl: HTMLElement;
   locateBtn: HTMLButtonElement;
@@ -11,6 +13,7 @@ export interface DetailModalOptions {
   closeBtn: HTMLButtonElement;
   viewerStage: HTMLElement;
   viewerLoading: HTMLElement;
+  viewerLoadingText: HTMLElement;
   fullImg: HTMLImageElement;
   zoomInBtn: HTMLButtonElement;
   zoomOutBtn: HTMLButtonElement;
@@ -25,17 +28,30 @@ export interface DetailModalOptions {
 
 const MIN_VIEWER_SCALE = 1;
 const MAX_VIEWER_SCALE = 10;
+const ZOOM_BUTTON_FACTOR = 1.35;
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
+function createPlaceholderImage(): HTMLImageElement {
+  const img = document.createElement("img");
+  img.id = "detail-full-img";
+  img.className = "viewer-img";
+  img.alt = "";
+  img.draggable = false;
+  img.hidden = true;
+  return img;
+}
+
 export class DetailModal {
   private readonly opts: DetailModalOptions;
+  private fullImg: HTMLImageElement;
   private matrixById = new Map<string, CatalogMatrix>();
   private atlas: SpriteAtlas | null = null;
   private currentMatrix: CatalogMatrix | null = null;
   private suppressNextCloseCallback = false;
+  private imageLoadToken = 0;
 
   private viewerScale = 1;
   private viewerTx = 0;
@@ -49,6 +65,8 @@ export class DetailModal {
 
   constructor(options: DetailModalOptions) {
     this.opts = options;
+    this.fullImg = options.fullImg;
+    this.applyViewerTransform();
     this.bindEvents();
   }
 
@@ -71,6 +89,8 @@ export class DetailModal {
     if (switching) {
       this.resetViewerTransform();
       this.renderMatrixDetails(matrix);
+      this.opts.detailBodyEl.scrollTop = 0;
+      this.opts.metaColumnEl.scrollTop = 0;
     }
 
     if (!this.opts.dialog.open) {
@@ -80,6 +100,7 @@ export class DetailModal {
 
   closeSilently(): void {
     this.currentMatrix = null;
+    this.clearViewerImage();
     if (this.opts.dialog.open) {
       this.suppressNextCloseCallback = true;
       this.opts.dialog.close();
@@ -92,8 +113,6 @@ export class DetailModal {
       closeBtn,
       locateBtn,
       viewerStage,
-      fullImg,
-      viewerLoading,
       zoomInBtn,
       zoomOutBtn,
       zoomResetBtn,
@@ -109,6 +128,7 @@ export class DetailModal {
       const target = this.currentMatrix;
       if (!target) return;
       this.currentMatrix = null;
+      this.clearViewerImage();
       if (dialog.open) {
         this.suppressNextCloseCallback = true;
         dialog.close("locate");
@@ -118,6 +138,7 @@ export class DetailModal {
 
     dialog.addEventListener("close", () => {
       this.endViewerDrag();
+      this.clearViewerImage();
       dialog.returnValue = "";
       if (this.suppressNextCloseCallback) {
         this.suppressNextCloseCallback = false;
@@ -160,23 +181,19 @@ export class DetailModal {
       });
     }
 
-    // High-resolution image loading state guarded against stale matrix switches
-    fullImg.addEventListener("load", () => {
-      if (this.currentMatrix && fullImg.dataset.matrixId === this.currentMatrix.id) {
-        viewerLoading.hidden = true;
-      }
-    });
-    fullImg.addEventListener("error", () => {
-      if (this.currentMatrix && fullImg.dataset.matrixId === this.currentMatrix.id) {
-        viewerLoading.textContent = "Failed to load image.";
-        viewerLoading.hidden = false;
-      }
-    });
-
     // Viewer zoom buttons
-    zoomInBtn.addEventListener("click", () => this.zoomViewerBy(1.35));
-    zoomOutBtn.addEventListener("click", () => this.zoomViewerBy(1 / 1.35));
-    zoomResetBtn.addEventListener("click", () => this.resetViewerTransform());
+    zoomInBtn.addEventListener("click", () => {
+      if (zoomInBtn.getAttribute("aria-disabled") === "true") return;
+      this.zoomViewerBy(ZOOM_BUTTON_FACTOR);
+    });
+    zoomOutBtn.addEventListener("click", () => {
+      if (zoomOutBtn.getAttribute("aria-disabled") === "true") return;
+      this.zoomViewerBy(1 / ZOOM_BUTTON_FACTOR);
+    });
+    zoomResetBtn.addEventListener("click", () => {
+      if (zoomResetBtn.getAttribute("aria-disabled") === "true") return;
+      this.resetViewerTransform();
+    });
 
     // Viewer drag pan, pinch zoom & wheel zoom
     viewerStage.style.touchAction = "pan-y";
@@ -290,6 +307,81 @@ export class DetailModal {
     });
   }
 
+  private clearViewerImage(): void {
+    this.imageLoadToken += 1;
+    const blank = createPlaceholderImage();
+    this.fullImg.replaceWith(blank);
+    this.fullImg = blank;
+
+    this.opts.viewerLoading.hidden = true;
+    this.opts.viewerLoading.classList.remove("is-error");
+    this.opts.viewerLoading.removeAttribute("role");
+    this.opts.viewerLoadingText.textContent = "Loading…";
+  }
+
+  private loadViewerImage(matrix: CatalogMatrix): void {
+    // Replace any previous <img> immediately so closed/previous artwork can never linger.
+    this.clearViewerImage();
+
+    const token = this.imageLoadToken;
+    const fullSrc = assetUrl(matrix.fullUrl);
+    const { viewerLoading, viewerLoadingText } = this.opts;
+
+    viewerLoadingText.textContent = "Loading…";
+    viewerLoading.hidden = false;
+
+    const loader = new Image();
+    loader.id = "detail-full-img";
+    loader.className = "viewer-img";
+    loader.draggable = false;
+    loader.decoding = "async";
+    loader.dataset.matrixId = matrix.id;
+    loader.alt = `${matrix.id} (${matrix.kind}) visual structure`;
+
+    let settled = false;
+
+    const commitIfCurrent = () => {
+      if (settled || this.imageLoadToken !== token || this.currentMatrix?.id !== matrix.id) {
+        return;
+      }
+      settled = true;
+      loader.onload = null;
+      loader.onerror = null;
+      this.fullImg.replaceWith(loader);
+      this.fullImg = loader;
+      this.applyViewerTransform();
+      viewerLoading.hidden = true;
+    };
+
+    const handleError = () => {
+      if (settled || this.imageLoadToken !== token || this.currentMatrix?.id !== matrix.id) {
+        return;
+      }
+      settled = true;
+      loader.onload = null;
+      loader.onerror = null;
+      viewerLoading.classList.add("is-error");
+      viewerLoading.setAttribute("role", "alert");
+      viewerLoadingText.textContent = "Failed to load image.";
+      viewerLoading.hidden = false;
+    };
+
+    loader.onload = () => {
+      if (typeof loader.decode === "function") {
+        loader.decode().then(commitIfCurrent, commitIfCurrent);
+      } else {
+        commitIfCurrent();
+      }
+    };
+    loader.onerror = handleError;
+    loader.src = fullSrc;
+
+    // Fresh Image() instance has never held prior artwork, so a synchronous cache hit is safe.
+    if (loader.complete && loader.naturalWidth > 0) {
+      commitIfCurrent();
+    }
+  }
+
   private computePinchDistance(): number {
     const pts = Array.from(this.activePointers.values());
     if (pts.length < 2) return 0;
@@ -331,9 +423,19 @@ export class DetailModal {
   }
 
   private applyViewerTransform(): void {
-    this.opts.fullImg.style.transform = `translate3d(${this.viewerTx.toFixed(1)}px, ${this.viewerTy.toFixed(1)}px, 0) scale(${this.viewerScale.toFixed(4)})`;
-    this.opts.zoomReadoutEl.textContent = `${Math.round(this.viewerScale * 100)}%`;
+    this.fullImg.style.transform = `translate3d(${this.viewerTx.toFixed(1)}px, ${this.viewerTy.toFixed(1)}px, 0) scale(${this.viewerScale.toFixed(4)})`;
+    this.opts.zoomReadoutEl.textContent = formatZoomPercent(this.viewerScale);
     this.opts.viewerStage.style.touchAction = this.viewerScale > 1.001 ? "none" : "pan-y";
+
+    const atMin = this.viewerScale <= MIN_VIEWER_SCALE + 1e-3;
+    const atMax = this.viewerScale >= MAX_VIEWER_SCALE - 1e-3;
+    const atDefault =
+      Math.abs(this.viewerScale - 1) < 1e-3 &&
+      Math.abs(this.viewerTx) < 0.5 &&
+      Math.abs(this.viewerTy) < 0.5;
+    this.opts.zoomOutBtn.setAttribute("aria-disabled", atMin ? "true" : "false");
+    this.opts.zoomInBtn.setAttribute("aria-disabled", atMax ? "true" : "false");
+    this.opts.zoomResetBtn.setAttribute("aria-disabled", atDefault ? "true" : "false");
   }
 
   private renderMatrixDetails(matrix: CatalogMatrix): void {
@@ -341,15 +443,7 @@ export class DetailModal {
     this.opts.kindBadgeEl.textContent = matrix.kind;
     this.opts.suiteSparseLink.href = matrix.suiteSparseUrl;
 
-    const fullSrc = assetUrl(matrix.fullUrl);
-    this.opts.viewerLoading.textContent = "Loading image…";
-    this.opts.viewerLoading.hidden = false;
-    this.opts.fullImg.dataset.matrixId = matrix.id;
-    this.opts.fullImg.alt = `${matrix.id} (${matrix.kind}) visual structure`;
-    this.opts.fullImg.src = fullSrc;
-    if (this.opts.fullImg.complete && this.opts.fullImg.naturalWidth > 0) {
-      this.opts.viewerLoading.hidden = true;
-    }
+    this.loadViewerImage(matrix);
 
     const avgPerRow = matrix.nnz / Math.max(1, matrix.nrows);
 

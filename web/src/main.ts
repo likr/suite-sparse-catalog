@@ -13,6 +13,8 @@ import {
 } from "./state.ts";
 import type { CatalogData, CatalogMatrix, FilterState, ViewMode } from "./types.ts";
 
+const BASE_DOCUMENT_TITLE = "SuiteSparse Visual Catalog";
+
 function requireEl<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
   if (!el) {
@@ -24,21 +26,25 @@ function requireEl<T extends HTMLElement>(id: string): T {
 async function bootstrap(): Promise<void> {
   const appShell = requireEl<HTMLElement>("app-shell");
   const topHeader = requireEl<HTMLElement>("top-header");
-  const headerSubtitle = requireEl<HTMLElement>("header-subtitle");
   const countIndicator = requireEl<HTMLElement>("count-indicator");
   const statusBanner = requireEl<HTMLElement>("status-banner");
   const filtersToggleBtn = requireEl<HTMLButtonElement>("filters-toggle-btn");
-  const resetViewBtn = requireEl<HTMLButtonElement>("reset-view-btn");
+  const clearFiltersBtn = requireEl<HTMLButtonElement>("clear-filters-btn");
   const searchInput = requireEl<HTMLInputElement>("search-input");
   const kindSelect = requireEl<HTMLSelectElement>("kind-filter");
   const groupSelect = requireEl<HTMLSelectElement>("group-filter");
   const sortSelect = requireEl<HTMLSelectElement>("sort-select");
-  const viewTabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".view-tab[data-view]"));
+  const viewTablist = requireEl<HTMLElement>("view-tablist");
+  const viewTabs = Array.from(viewTablist.querySelectorAll<HTMLButtonElement>('[role="tab"][data-view]'));
 
   const mapSection = requireEl<HTMLElement>("map-section");
   const mapCanvas = requireEl<HTMLCanvasElement>("map-canvas");
   const mapEmpty = requireEl<HTMLElement>("map-empty");
+  const mapEmptyClearBtn = requireEl<HTMLButtonElement>("map-empty-clear");
   const zoomReadout = requireEl<HTMLElement>("zoom-readout");
+  const mapZoomIn = requireEl<HTMLButtonElement>("map-zoom-in");
+  const mapZoomOut = requireEl<HTMLButtonElement>("map-zoom-out");
+  const mapZoomReset = requireEl<HTMLButtonElement>("map-zoom-reset");
   const hoverPreview = requireEl<HTMLElement>("hover-preview");
   const hoverPreviewCanvas = requireEl<HTMLCanvasElement>("hover-preview-canvas");
   const hoverPreviewId = requireEl<HTMLElement>("hover-preview-id");
@@ -49,8 +55,11 @@ async function bootstrap(): Promise<void> {
   const cardsSection = requireEl<HTMLElement>("cards-section");
   const cardsGrid = requireEl<HTMLElement>("cards-grid");
   const cardsEmpty = requireEl<HTMLElement>("cards-empty");
+  const cardsEmptyClearBtn = requireEl<HTMLButtonElement>("cards-empty-clear");
 
   const detailDialog = requireEl<HTMLDialogElement>("detail-dialog");
+  const detailBody = requireEl<HTMLElement>("detail-body");
+  const detailMetaColumn = requireEl<HTMLElement>("detail-meta-column");
   const detailTitle = requireEl<HTMLElement>("detail-title");
   const detailKindBadge = requireEl<HTMLElement>("detail-kind-badge");
   const detailLocateBtn = requireEl<HTMLButtonElement>("detail-locate-btn");
@@ -58,6 +67,7 @@ async function bootstrap(): Promise<void> {
   const detailCloseBtn = requireEl<HTMLButtonElement>("detail-close-btn");
   const viewerStage = requireEl<HTMLElement>("viewer-stage");
   const viewerLoading = requireEl<HTMLElement>("viewer-loading");
+  const viewerLoadingText = requireEl<HTMLElement>("viewer-loading-text");
   const detailFullImg = requireEl<HTMLImageElement>("detail-full-img");
   const viewerZoomIn = requireEl<HTMLButtonElement>("viewer-zoom-in");
   const viewerZoomOut = requireEl<HTMLButtonElement>("viewer-zoom-out");
@@ -65,6 +75,8 @@ async function bootstrap(): Promise<void> {
   const viewerZoomReadout = requireEl<HTMLElement>("viewer-zoom-readout");
   const detailMetaGrid = requireEl<HTMLElement>("detail-meta-grid");
   const detailSimilarList = requireEl<HTMLElement>("detail-similar-list");
+
+  const supportsFocusgroup = "focusGroup" in HTMLElement.prototype;
 
   const filterState: FilterState = {
     query: "",
@@ -85,19 +97,36 @@ async function bootstrap(): Promise<void> {
     filtersToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
-  function updateFilterToggleBadge(): void {
+  function getActiveFilterCount(): number {
     let activeCount = 0;
     if (filterState.query.trim()) activeCount += 1;
     if (filterState.kind) activeCount += 1;
     if (filterState.group) activeCount += 1;
-    if (filterState.sort !== "name-asc") activeCount += 1;
+    return activeCount;
+  }
 
+  function updateFilterControls(): void {
+    const activeCount = getActiveFilterCount();
     filtersToggleBtn.textContent = activeCount > 0 ? `Filters (${activeCount})` : "Filters";
     filtersToggleBtn.classList.toggle("has-active-filters", activeCount > 0);
+    clearFiltersBtn.hidden = activeCount === 0;
+  }
+
+  function clearFilters(): void {
+    filterState.query = "";
+    filterState.kind = "";
+    filterState.group = "";
+    searchInput.value = "";
+    kindSelect.value = "";
+    groupSelect.value = "";
+    setFiltersOpen(false);
+    applyFilters();
   }
 
   const detailModal = new DetailModal({
     dialog: detailDialog,
+    detailBodyEl: detailBody,
+    metaColumnEl: detailMetaColumn,
     titleEl: detailTitle,
     kindBadgeEl: detailKindBadge,
     locateBtn: detailLocateBtn,
@@ -105,6 +134,7 @@ async function bootstrap(): Promise<void> {
     closeBtn: detailCloseBtn,
     viewerStage,
     viewerLoading,
+    viewerLoadingText,
     fullImg: detailFullImg,
     zoomInBtn: viewerZoomIn,
     zoomOutBtn: viewerZoomOut,
@@ -117,6 +147,7 @@ async function bootstrap(): Promise<void> {
     },
     onLocateOnMap: (matrix) => {
       currentMatrixId = null;
+      document.title = BASE_DOCUMENT_TITLE;
       setFiltersOpen(false);
       applyView("map", true);
       writeHash({ view: "map", matrixId: null });
@@ -124,6 +155,7 @@ async function bootstrap(): Promise<void> {
     },
     onUserClose: () => {
       currentMatrixId = null;
+      document.title = BASE_DOCUMENT_TITLE;
       writeHash({ view: currentView, matrixId: null });
     },
   });
@@ -137,6 +169,9 @@ async function bootstrap(): Promise<void> {
     hoverStatsEl: hoverPreviewStats,
     hoverPropsEl: hoverPreviewProps,
     zoomReadoutEl: zoomReadout,
+    zoomInBtn: mapZoomIn,
+    zoomOutBtn: mapZoomOut,
+    zoomResetBtn: mapZoomReset,
     emptyEl: mapEmpty,
     isModalOpen: () => detailModal.isOpen,
     onSelectMatrix: (matrix) => {
@@ -163,23 +198,34 @@ async function bootstrap(): Promise<void> {
       setFiltersOpen(false);
     }
     currentMatrixId = matrix.id;
+    document.title = `${matrix.id} — ${BASE_DOCUMENT_TITLE}`;
     detailModal.open(matrix);
     writeHash({ view: currentView, matrixId: matrix.id });
   }
 
   function applyView(view: ViewMode, animateMap: boolean): void {
     currentView = view;
-    for (const btn of viewTabButtons) {
-      const btnView = btn.dataset.view ?? "";
-      const active = btnView === view;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    for (const tab of viewTabs) {
+      const active = tab.dataset.view === view;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.toggleAttribute("focusgroupstart", active);
+      if (!supportsFocusgroup) {
+        tab.tabIndex = active ? 0 : -1;
+      }
+      if (active) {
+        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
     }
 
     const isCards = view === "cards";
     appShell.classList.toggle("is-map-view", !isCards);
     mapSection.hidden = isCards;
     if (!isCards) {
+      mapSection.setAttribute("aria-labelledby", view === "grid" ? "tab-grid" : "tab-map");
+      mapCanvas.setAttribute(
+        "aria-label",
+        view === "grid" ? "SuiteSparse matrix similarity grid" : "SuiteSparse matrix similarity map",
+      );
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
     canvasMap.setActive(!isCards);
@@ -191,7 +237,7 @@ async function bootstrap(): Promise<void> {
   }
 
   function applyFilters(): void {
-    updateFilterToggleBadge();
+    updateFilterControls();
     if (!catalog) return;
     const filtered = filterAndSortMatrices(catalog.matrices, filterState);
     const matchedIds = new Set(filtered.map((m) => m.id));
@@ -252,24 +298,53 @@ async function bootstrap(): Promise<void> {
       const matrix = matrixById.get(route.matrixId);
       if (matrix) {
         currentMatrixId = matrix.id;
+        document.title = `${matrix.id} — ${BASE_DOCUMENT_TITLE}`;
         detailModal.open(matrix);
         return;
       }
     }
 
     currentMatrixId = null;
+    document.title = BASE_DOCUMENT_TITLE;
     detailModal.closeSilently();
   }
 
-  // Apply initial view state before fetching so inactive Cards section stays hidden
+  // Apply initial view state before fetching so inactive Cards panel stays hidden
   applyView(currentView, false);
 
-  for (const btn of viewTabButtons) {
-    btn.addEventListener("click", () => {
-      const next = btn.dataset.view ?? "";
+  for (const tab of viewTabs) {
+    tab.addEventListener("click", () => {
+      const next = tab.dataset.view ?? "";
       if (!isValidView(next)) return;
       applyView(next, true);
       writeHash({ view: next, matrixId: currentMatrixId });
+    });
+  }
+
+  // Roving-tabindex keyboard fallback when native focusgroup="tablist nomemory" is unavailable
+  if (!supportsFocusgroup) {
+    viewTablist.addEventListener("keydown", (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLButtonElement)) return;
+      const idx = viewTabs.indexOf(target);
+      if (idx === -1) return;
+
+      const rtl = getComputedStyle(viewTablist).direction === "rtl";
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") {
+        nextIdx = (idx + (rtl ? -1 : 1) + viewTabs.length) % viewTabs.length;
+      } else if (e.key === "ArrowLeft") {
+        nextIdx = (idx + (rtl ? 1 : -1) + viewTabs.length) % viewTabs.length;
+      } else if (e.key === "Home") {
+        nextIdx = 0;
+      } else if (e.key === "End") {
+        nextIdx = viewTabs.length - 1;
+      } else {
+        return;
+      }
+
+      e.preventDefault();
+      viewTabs[nextIdx].focus();
     });
   }
 
@@ -294,6 +369,10 @@ async function bootstrap(): Promise<void> {
       applyFilters();
     }
   });
+
+  clearFiltersBtn.addEventListener("click", clearFilters);
+  mapEmptyClearBtn.addEventListener("click", clearFilters);
+  cardsEmptyClearBtn.addEventListener("click", clearFilters);
 
   filtersToggleBtn.addEventListener("click", () => {
     setFiltersOpen(!filtersOpen);
@@ -321,20 +400,6 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  resetViewBtn.addEventListener("click", () => {
-    filterState.query = "";
-    filterState.kind = "";
-    filterState.group = "";
-    filterState.sort = "name-asc";
-    searchInput.value = "";
-    kindSelect.value = "";
-    groupSelect.value = "";
-    sortSelect.value = "name-asc";
-    setFiltersOpen(false);
-    applyFilters();
-    canvasMap.resetCamera(true);
-  });
-
   window.addEventListener("hashchange", () => {
     if (!catalog) return;
     syncRouteFromHash(true);
@@ -354,8 +419,6 @@ async function bootstrap(): Promise<void> {
     for (const m of loadedCatalog.matrices) {
       matrixById.set(m.id, m);
     }
-
-    headerSubtitle.textContent = `${loadedCatalog.matrices.length} Square Matrices · ${loadedCatalog.summary.groupsCount} Groups · ${loadedCatalog.summary.kindsCount} Kinds`;
 
     populateDropdowns(loadedCatalog);
     canvasMap.setData(loadedCatalog, atlas);

@@ -123,6 +123,10 @@ export function formatCompact(n: number): string {
   return String(n);
 }
 
+export function formatZoomPercent(scale: number): string {
+  return `${Math.round(scale * 100)}%`;
+}
+
 export function formatMatrixProperties(matrix: CatalogMatrix): string {
   const flags: string[] = [matrix.isReal ? "Real" : "Complex"];
   if (matrix.isBinary) flags.push("Binary");
