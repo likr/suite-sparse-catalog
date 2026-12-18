@@ -3,6 +3,7 @@ import type { CatalogMatrix } from "./types.ts";
 
 export interface CatalogViewOptions {
   sectionEl: HTMLElement;
+  toolbarEl: HTMLElement;
   gridEl: HTMLElement;
   emptyEl: HTMLElement;
   onSelectMatrix: (matrix: CatalogMatrix) => void;
@@ -10,6 +11,7 @@ export interface CatalogViewOptions {
 
 export class CatalogView {
   private readonly sectionEl: HTMLElement;
+  private readonly toolbarEl: HTMLElement;
   private readonly gridEl: HTMLElement;
   private readonly emptyEl: HTMLElement;
   private readonly onSelectMatrix: (matrix: CatalogMatrix) => void;
@@ -20,6 +22,7 @@ export class CatalogView {
 
   constructor(options: CatalogViewOptions) {
     this.sectionEl = options.sectionEl;
+    this.toolbarEl = options.toolbarEl;
     this.gridEl = options.gridEl;
     this.emptyEl = options.emptyEl;
     this.onSelectMatrix = options.onSelectMatrix;
@@ -47,9 +50,11 @@ export class CatalogView {
     this.gridEl.replaceChildren();
 
     if (this.items.length === 0) {
+      this.toolbarEl.hidden = true;
       this.emptyEl.hidden = false;
       return;
     }
+    this.toolbarEl.hidden = false;
     this.emptyEl.hidden = true;
 
     const fragment = document.createDocumentFragment();

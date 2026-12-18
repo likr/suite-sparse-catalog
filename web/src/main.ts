@@ -8,6 +8,7 @@ import {
   filterAndSortMatrices,
   isValidSort,
   isValidView,
+  matchesFilter,
   parseHash,
   writeHash,
 } from "./state.ts";
@@ -23,10 +24,52 @@ function requireEl<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+function setupToolbarFallback(toolbar: HTMLElement): void {
+  const items = Array.from(toolbar.querySelectorAll<HTMLButtonElement>("button"));
+  if (items.length === 0) return;
+
+  items.forEach((btn, idx) => {
+    btn.tabIndex = idx === 0 ? 0 : -1;
+  });
+
+  toolbar.addEventListener("focusin", (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLButtonElement) || !items.includes(target)) return;
+    items.forEach((btn) => {
+      btn.tabIndex = btn === target ? 0 : -1;
+    });
+  });
+
+  toolbar.addEventListener("keydown", (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLButtonElement)) return;
+    const idx = items.indexOf(target);
+    if (idx === -1) return;
+
+    const rtl = getComputedStyle(toolbar).direction === "rtl";
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") {
+      nextIdx = (idx + (rtl ? -1 : 1) + items.length) % items.length;
+    } else if (e.key === "ArrowLeft") {
+      nextIdx = (idx + (rtl ? 1 : -1) + items.length) % items.length;
+    } else if (e.key === "Home") {
+      nextIdx = 0;
+    } else if (e.key === "End") {
+      nextIdx = items.length - 1;
+    } else {
+      return;
+    }
+
+    e.preventDefault();
+    items[nextIdx].focus();
+  });
+}
+
 async function bootstrap(): Promise<void> {
   const appShell = requireEl<HTMLElement>("app-shell");
   const topHeader = requireEl<HTMLElement>("top-header");
   const countIndicator = requireEl<HTMLElement>("count-indicator");
+  const srStatus = requireEl<HTMLElement>("sr-status");
   const statusBanner = requireEl<HTMLElement>("status-banner");
   const filtersToggleBtn = requireEl<HTMLButtonElement>("filters-toggle-btn");
   const clearFiltersBtn = requireEl<HTMLButtonElement>("clear-filters-btn");
@@ -41,6 +84,7 @@ async function bootstrap(): Promise<void> {
   const mapCanvas = requireEl<HTMLCanvasElement>("map-canvas");
   const mapEmpty = requireEl<HTMLElement>("map-empty");
   const mapEmptyClearBtn = requireEl<HTMLButtonElement>("map-empty-clear");
+  const mapZoomControls = requireEl<HTMLElement>("map-zoom-controls");
   const zoomReadout = requireEl<HTMLElement>("zoom-readout");
   const mapZoomIn = requireEl<HTMLButtonElement>("map-zoom-in");
   const mapZoomOut = requireEl<HTMLButtonElement>("map-zoom-out");
@@ -53,6 +97,7 @@ async function bootstrap(): Promise<void> {
   const hoverPreviewProps = requireEl<HTMLElement>("hover-preview-props");
 
   const cardsSection = requireEl<HTMLElement>("cards-section");
+  const cardsToolbar = requireEl<HTMLElement>("cards-toolbar");
   const cardsGrid = requireEl<HTMLElement>("cards-grid");
   const cardsEmpty = requireEl<HTMLElement>("cards-empty");
   const cardsEmptyClearBtn = requireEl<HTMLButtonElement>("cards-empty-clear");
@@ -69,6 +114,7 @@ async function bootstrap(): Promise<void> {
   const viewerLoading = requireEl<HTMLElement>("viewer-loading");
   const viewerLoadingText = requireEl<HTMLElement>("viewer-loading-text");
   const detailFullImg = requireEl<HTMLImageElement>("detail-full-img");
+  const viewerZoomControls = requireEl<HTMLElement>("viewer-zoom-controls");
   const viewerZoomIn = requireEl<HTMLButtonElement>("viewer-zoom-in");
   const viewerZoomOut = requireEl<HTMLButtonElement>("viewer-zoom-out");
   const viewerZoomReset = requireEl<HTMLButtonElement>("viewer-zoom-reset");
@@ -77,6 +123,7 @@ async function bootstrap(): Promise<void> {
   const detailSimilarList = requireEl<HTMLElement>("detail-similar-list");
 
   const supportsFocusgroup = "focusGroup" in HTMLElement.prototype;
+  let statusAnnounceTimer: number | null = null;
 
   const filterState: FilterState = {
     query: "",
@@ -112,7 +159,7 @@ async function bootstrap(): Promise<void> {
     clearFiltersBtn.hidden = activeCount === 0;
   }
 
-  function clearFilters(): void {
+  function clearFilters(announce = true): void {
     filterState.query = "";
     filterState.kind = "";
     filterState.group = "";
@@ -120,7 +167,19 @@ async function bootstrap(): Promise<void> {
     kindSelect.value = "";
     groupSelect.value = "";
     setFiltersOpen(false);
-    applyFilters();
+    applyFilters(announce);
+  }
+
+  function scheduleStatusAnnouncement(message: string): void {
+    if (statusAnnounceTimer !== null) {
+      window.clearTimeout(statusAnnounceTimer);
+    }
+    statusAnnounceTimer = window.setTimeout(() => {
+      statusAnnounceTimer = null;
+      if (!detailModal.isOpen) {
+        srStatus.textContent = message;
+      }
+    }, 400);
   }
 
   const detailModal = new DetailModal({
@@ -149,6 +208,10 @@ async function bootstrap(): Promise<void> {
       currentMatrixId = null;
       document.title = BASE_DOCUMENT_TITLE;
       setFiltersOpen(false);
+      // Clear conflicting filters when locating a visually similar matrix outside the active filter.
+      if (!matchesFilter(matrix, filterState)) {
+        clearFilters(true);
+      }
       applyView("map", true);
       writeHash({ view: "map", matrixId: null });
       canvasMap.locateMatrix(matrix.id);
@@ -186,6 +249,7 @@ async function bootstrap(): Promise<void> {
 
   const catalogView = new CatalogView({
     sectionEl: cardsSection,
+    toolbarEl: cardsToolbar,
     gridEl: cardsGrid,
     emptyEl: cardsEmpty,
     onSelectMatrix: (matrix) => {
@@ -197,6 +261,7 @@ async function bootstrap(): Promise<void> {
     if (filtersOpen) {
       setFiltersOpen(false);
     }
+    canvasMap.clearHover();
     currentMatrixId = matrix.id;
     document.title = `${matrix.id} — ${BASE_DOCUMENT_TITLE}`;
     detailModal.open(matrix);
@@ -205,6 +270,7 @@ async function bootstrap(): Promise<void> {
 
   function applyView(view: ViewMode, animateMap: boolean): void {
     currentView = view;
+    const tablistOverflows = viewTablist.scrollWidth > viewTablist.clientWidth;
     for (const tab of viewTabs) {
       const active = tab.dataset.view === view;
       tab.setAttribute("aria-selected", active ? "true" : "false");
@@ -212,8 +278,8 @@ async function bootstrap(): Promise<void> {
       if (!supportsFocusgroup) {
         tab.tabIndex = active ? 0 : -1;
       }
-      if (active) {
-        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (active && tablistOverflows) {
+        tab.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" } as ScrollIntoViewOptions);
       }
     }
 
@@ -226,6 +292,10 @@ async function bootstrap(): Promise<void> {
         "aria-label",
         view === "grid" ? "SuiteSparse matrix similarity grid" : "SuiteSparse matrix similarity map",
       );
+      mapZoomControls.setAttribute(
+        "aria-label",
+        view === "grid" ? "Grid zoom controls" : "Map zoom controls",
+      );
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
     canvasMap.setActive(!isCards);
@@ -236,17 +306,23 @@ async function bootstrap(): Promise<void> {
     }
   }
 
-  function applyFilters(): void {
+  function applyFilters(announce = false): void {
     updateFilterControls();
     if (!catalog) return;
     const filtered = filterAndSortMatrices(catalog.matrices, filterState);
     const matchedIds = new Set(filtered.map((m) => m.id));
     canvasMap.setMatchedIds(matchedIds);
     catalogView.setMatrices(filtered);
+    const total = catalog.matrices.length;
     countIndicator.textContent =
-      filtered.length === catalog.matrices.length
-        ? `${catalog.matrices.length} matrices`
-        : `${filtered.length} / ${catalog.matrices.length}`;
+      filtered.length === total ? `${total} matrices` : `${filtered.length} / ${total}`;
+    if (announce) {
+      scheduleStatusAnnouncement(
+        filtered.length === total
+          ? `Showing all ${total} matrices`
+          : `Showing ${filtered.length} of ${total} matrices`,
+      );
+    }
   }
 
   function populateDropdowns(data: CatalogData): void {
@@ -297,6 +373,7 @@ async function bootstrap(): Promise<void> {
     if (route.matrixId) {
       const matrix = matrixById.get(route.matrixId);
       if (matrix) {
+        canvasMap.clearHover();
         currentMatrixId = matrix.id;
         document.title = `${matrix.id} — ${BASE_DOCUMENT_TITLE}`;
         detailModal.open(matrix);
@@ -315,14 +392,16 @@ async function bootstrap(): Promise<void> {
   for (const tab of viewTabs) {
     tab.addEventListener("click", () => {
       const next = tab.dataset.view ?? "";
-      if (!isValidView(next)) return;
+      if (!isValidView(next) || next === currentView) return;
       applyView(next, true);
       writeHash({ view: next, matrixId: currentMatrixId });
     });
   }
 
-  // Roving-tabindex keyboard fallback when native focusgroup="tablist nomemory" is unavailable
+  // Roving-tabindex keyboard fallbacks when native focusgroup is unavailable
   if (!supportsFocusgroup) {
+    setupToolbarFallback(mapZoomControls);
+    setupToolbarFallback(viewerZoomControls);
     viewTablist.addEventListener("keydown", (e) => {
       const target = e.target;
       if (!(target instanceof HTMLButtonElement)) return;
@@ -350,29 +429,29 @@ async function bootstrap(): Promise<void> {
 
   searchInput.addEventListener("input", () => {
     filterState.query = searchInput.value;
-    applyFilters();
+    applyFilters(true);
   });
 
   kindSelect.addEventListener("change", () => {
     filterState.kind = kindSelect.value;
-    applyFilters();
+    applyFilters(true);
   });
 
   groupSelect.addEventListener("change", () => {
     filterState.group = groupSelect.value;
-    applyFilters();
+    applyFilters(true);
   });
 
   sortSelect.addEventListener("change", () => {
     if (isValidSort(sortSelect.value)) {
       filterState.sort = sortSelect.value;
-      applyFilters();
+      applyFilters(false);
     }
   });
 
-  clearFiltersBtn.addEventListener("click", clearFilters);
-  mapEmptyClearBtn.addEventListener("click", clearFilters);
-  cardsEmptyClearBtn.addEventListener("click", clearFilters);
+  clearFiltersBtn.addEventListener("click", () => clearFilters(true));
+  mapEmptyClearBtn.addEventListener("click", () => clearFilters(true));
+  cardsEmptyClearBtn.addEventListener("click", () => clearFilters(true));
 
   filtersToggleBtn.addEventListener("click", () => {
     setFiltersOpen(!filtersOpen);

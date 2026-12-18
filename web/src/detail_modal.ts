@@ -52,6 +52,8 @@ export class DetailModal {
   private currentMatrix: CatalogMatrix | null = null;
   private suppressNextCloseCallback = false;
   private imageLoadToken = 0;
+  private activeLoader: HTMLImageElement | null = null;
+  private resizeObserver: ResizeObserver;
 
   private viewerScale = 1;
   private viewerTx = 0;
@@ -66,6 +68,12 @@ export class DetailModal {
   constructor(options: DetailModalOptions) {
     this.opts = options;
     this.fullImg = options.fullImg;
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.opts.dialog.open) {
+        this.applyViewerTransform();
+      }
+    });
+    this.resizeObserver.observe(this.opts.viewerStage);
     this.applyViewerTransform();
     this.bindEvents();
   }
@@ -83,24 +91,34 @@ export class DetailModal {
   }
 
   open(matrix: CatalogMatrix): void {
-    const switching = this.currentMatrix?.id !== matrix.id;
+    const wasOpen = this.opts.dialog.open;
+    const switching = !wasOpen || this.currentMatrix?.id !== matrix.id;
+    if (!wasOpen) {
+      this.suppressNextCloseCallback = false;
+    }
     this.currentMatrix = matrix;
 
     if (switching) {
       this.resetViewerTransform();
       this.renderMatrixDetails(matrix);
-      this.opts.detailBodyEl.scrollTop = 0;
-      this.opts.metaColumnEl.scrollTop = 0;
     }
 
-    if (!this.opts.dialog.open) {
+    if (!wasOpen) {
       this.opts.dialog.showModal();
+    }
+
+    // Reset scroll after showModal() so display:none does not ignore the write on reopen.
+    if (switching) {
+      this.opts.detailBodyEl.scrollTop = 0;
+      this.opts.metaColumnEl.scrollTop = 0;
     }
   }
 
   closeSilently(): void {
     this.currentMatrix = null;
+    this.endViewerDrag();
     this.clearViewerImage();
+    this.resetViewerTransform();
     if (this.opts.dialog.open) {
       this.suppressNextCloseCallback = true;
       this.opts.dialog.close();
@@ -120,6 +138,10 @@ export class DetailModal {
 
     closeBtn.addEventListener("click", () => {
       if (dialog.open) {
+        this.currentMatrix = null;
+        this.endViewerDrag();
+        this.clearViewerImage();
+        this.resetViewerTransform();
         dialog.close("close-button");
       }
     });
@@ -128,7 +150,9 @@ export class DetailModal {
       const target = this.currentMatrix;
       if (!target) return;
       this.currentMatrix = null;
+      this.endViewerDrag();
       this.clearViewerImage();
+      this.resetViewerTransform();
       if (dialog.open) {
         this.suppressNextCloseCallback = true;
         dialog.close("locate");
@@ -137,8 +161,13 @@ export class DetailModal {
     });
 
     dialog.addEventListener("close", () => {
+      // Ignore stale queued close events if the dialog was already reopened synchronously.
+      if (dialog.open) {
+        return;
+      }
       this.endViewerDrag();
       this.clearViewerImage();
+      this.resetViewerTransform();
       dialog.returnValue = "";
       if (this.suppressNextCloseCallback) {
         this.suppressNextCloseCallback = false;
@@ -146,6 +175,26 @@ export class DetailModal {
       }
       this.currentMatrix = null;
       this.opts.onUserClose();
+    });
+
+    dialog.addEventListener("keydown", (e) => {
+      if (!dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      switch (e.key) {
+        case "+":
+        case "=":
+          e.preventDefault();
+          this.zoomViewerBy(ZOOM_BUTTON_FACTOR);
+          break;
+        case "-":
+        case "_":
+          e.preventDefault();
+          this.zoomViewerBy(1 / ZOOM_BUTTON_FACTOR);
+          break;
+        case "0":
+          e.preventDefault();
+          this.resetViewerTransform();
+          break;
+      }
     });
 
     // Safari fallback for browsers without <dialog closedby="any">
@@ -215,8 +264,8 @@ export class DetailModal {
         return;
       }
 
-      // At 100% zoom on touch, let single-finger vertical swipes scroll the modal smoothly.
-      if (e.pointerType === "touch" && this.viewerScale <= 1.001) {
+      // At 100% fit zoom, panning is disabled (and touch swipes scroll the modal smoothly).
+      if (this.viewerScale <= 1.001) {
         return;
       }
 
@@ -241,9 +290,9 @@ export class DetailModal {
         const pts = Array.from(this.activePointers.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (this.pinchLastDist > 0 && dist > 0) {
-          const rect = viewerStage.getBoundingClientRect();
-          const midX = (pts[0].x + pts[1].x) * 0.5 - (rect.left + rect.width * 0.5);
-          const midY = (pts[0].y + pts[1].y) * 0.5 - (rect.top + rect.height * 0.5);
+          const origin = this.getViewerOrigin();
+          const midX = (pts[0].x + pts[1].x) * 0.5 - origin.clientX;
+          const midY = (pts[0].y + pts[1].y) * 0.5 - origin.clientY;
           this.zoomViewerAt(dist / this.pinchLastDist, midX, midY);
         }
         this.pinchLastDist = dist;
@@ -290,25 +339,31 @@ export class DetailModal {
         e.preventDefault();
         const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 120 : e.deltaY;
         const factor = Math.exp(-delta * 0.002);
-        const rect = viewerStage.getBoundingClientRect();
-        const cx = e.clientX - (rect.left + rect.width * 0.5);
-        const cy = e.clientY - (rect.top + rect.height * 0.5);
+        const origin = this.getViewerOrigin();
+        const cx = e.clientX - origin.clientX;
+        const cy = e.clientY - origin.clientY;
         this.zoomViewerAt(factor, cx, cy);
       },
       { passive: false },
     );
 
-    viewerStage.addEventListener("dblclick", () => {
+    viewerStage.addEventListener("dblclick", (e) => {
       if (this.viewerScale > 1.05) {
         this.resetViewerTransform();
       } else {
-        this.zoomViewerBy(2.5);
+        const origin = this.getViewerOrigin();
+        this.zoomViewerAt(2.5, e.clientX - origin.clientX, e.clientY - origin.clientY);
       }
     });
   }
 
   private clearViewerImage(): void {
     this.imageLoadToken += 1;
+    if (this.activeLoader) {
+      this.activeLoader.onload = null;
+      this.activeLoader.onerror = null;
+      this.activeLoader = null;
+    }
     const blank = createPlaceholderImage();
     this.fullImg.replaceWith(blank);
     this.fullImg = blank;
@@ -331,6 +386,7 @@ export class DetailModal {
     viewerLoading.hidden = false;
 
     const loader = new Image();
+    this.activeLoader = loader;
     loader.id = "detail-full-img";
     loader.className = "viewer-img";
     loader.draggable = false;
@@ -347,6 +403,9 @@ export class DetailModal {
       settled = true;
       loader.onload = null;
       loader.onerror = null;
+      if (this.activeLoader === loader) {
+        this.activeLoader = null;
+      }
       this.fullImg.replaceWith(loader);
       this.fullImg = loader;
       this.applyViewerTransform();
@@ -360,6 +419,9 @@ export class DetailModal {
       settled = true;
       loader.onload = null;
       loader.onerror = null;
+      if (this.activeLoader === loader) {
+        this.activeLoader = null;
+      }
       viewerLoading.classList.add("is-error");
       viewerLoading.setAttribute("role", "alert");
       viewerLoadingText.textContent = "Failed to load image.";
@@ -368,7 +430,13 @@ export class DetailModal {
 
     loader.onload = () => {
       if (typeof loader.decode === "function") {
-        loader.decode().then(commitIfCurrent, commitIfCurrent);
+        loader.decode().then(commitIfCurrent, () => {
+          if (loader.naturalWidth > 0) {
+            commitIfCurrent();
+          } else {
+            handleError();
+          }
+        });
       } else {
         commitIfCurrent();
       }
@@ -422,10 +490,68 @@ export class DetailModal {
     this.applyViewerTransform();
   }
 
+  private getViewerContentBox(): {
+    clientX: number;
+    clientY: number;
+    availW: number;
+    availH: number;
+  } {
+    const stage = this.opts.viewerStage;
+    const rect = stage.getBoundingClientRect();
+    const cs = getComputedStyle(stage);
+    const padL = Number.parseFloat(cs.paddingLeft) || 0;
+    const padR = Number.parseFloat(cs.paddingRight) || 0;
+    const padT = Number.parseFloat(cs.paddingTop) || 0;
+    const padB = Number.parseFloat(cs.paddingBottom) || 0;
+    const availW = Math.max(1, rect.width - padL - padR);
+    const availH = Math.max(1, rect.height - padT - padB);
+    return {
+      clientX: rect.left + padL + availW * 0.5,
+      clientY: rect.top + padT + availH * 0.5,
+      availW,
+      availH,
+    };
+  }
+
+  private getViewerOrigin(): { clientX: number; clientY: number } {
+    const box = this.getViewerContentBox();
+    return { clientX: box.clientX, clientY: box.clientY };
+  }
+
+  private clampViewerPan(): void {
+    if (this.viewerScale <= 1.001) {
+      this.viewerScale = 1;
+      this.viewerTx = 0;
+      this.viewerTy = 0;
+      return;
+    }
+
+    const rect = this.opts.viewerStage.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+
+    const { availW, availH } = this.getViewerContentBox();
+    const natW = this.fullImg.naturalWidth || 1;
+    const natH = this.fullImg.naturalHeight || 1;
+    const fit = Math.min(availW / natW, availH / natH);
+    const dispW = natW * fit;
+    const dispH = natH * fit;
+
+    const maxTx = Math.max(0, (dispW * this.viewerScale - availW) * 0.5);
+    const maxTy = Math.max(0, (dispH * this.viewerScale - availH) * 0.5);
+    this.viewerTx = clamp(this.viewerTx, -maxTx, maxTx);
+    this.viewerTy = clamp(this.viewerTy, -maxTy, maxTy);
+  }
+
   private applyViewerTransform(): void {
+    this.clampViewerPan();
+    const pannable = this.viewerScale > 1.001;
     this.fullImg.style.transform = `translate3d(${this.viewerTx.toFixed(1)}px, ${this.viewerTy.toFixed(1)}px, 0) scale(${this.viewerScale.toFixed(4)})`;
     this.opts.zoomReadoutEl.textContent = formatZoomPercent(this.viewerScale);
-    this.opts.viewerStage.style.touchAction = this.viewerScale > 1.001 ? "none" : "pan-y";
+    this.opts.viewerStage.style.touchAction = pannable ? "none" : "pan-y";
+    this.opts.viewerStage.classList.toggle("is-pannable", pannable);
+    if (!pannable) {
+      this.opts.viewerStage.classList.remove("is-dragging");
+    }
 
     const atMin = this.viewerScale <= MIN_VIEWER_SCALE + 1e-3;
     const atMax = this.viewerScale >= MAX_VIEWER_SCALE - 1e-3;

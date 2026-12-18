@@ -47,12 +47,12 @@
             />
 
             <label class="sr-only" for="kind-filter">Filter by problem kind</label>
-            <select id="kind-filter" class="control-select" aria-label="Filter by problem kind">
+            <select id="kind-filter" class="control-select">
               <option value="">All Kinds</option>
             </select>
 
             <label class="sr-only" for="group-filter">Filter by matrix group</label>
-            <select id="group-filter" class="control-select" aria-label="Filter by matrix group">
+            <select id="group-filter" class="control-select">
               <option value="">All Groups</option>
             </select>
 
@@ -103,9 +103,11 @@
             </button>
           </div>
 
-          <span id="count-indicator" class="count-indicator" aria-live="polite">Loading…</span>
+          <span id="count-indicator" class="count-indicator">Loading…</span>
         </div>
       </header>
+
+      <div id="sr-status" class="sr-only" role="status" aria-atomic="true"></div>
 
       <main class="main-stage">
         <div id="status-banner" class="status-banner" role="status" hidden></div>
@@ -118,7 +120,14 @@
             aria-label="SuiteSparse matrix similarity map"
           ></canvas>
 
-          <div class="zoom-controls map-zoom-controls" role="group" aria-label="Map zoom controls">
+          <div
+            id="map-zoom-controls"
+            class="zoom-controls map-zoom-controls"
+            role="toolbar"
+            focusgroup="toolbar wrap"
+            aria-label="Map zoom controls"
+            aria-controls="map-canvas"
+          >
             <button type="button" id="map-zoom-out" class="zoom-btn" aria-label="Zoom out" title="Zoom out">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
                 <path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -130,7 +139,7 @@
                 <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
               </svg>
             </button>
-            <span class="zoom-divider" aria-hidden="true"></span>
+            <span class="zoom-divider" role="separator" aria-orientation="vertical"></span>
             <button
               type="button"
               id="map-zoom-reset"
@@ -168,7 +177,7 @@
           aria-labelledby="tab-cards"
           hidden
         >
-          <div class="cards-toolbar">
+          <div id="cards-toolbar" class="cards-toolbar">
             <div class="cards-sort">
               <label for="sort-select" class="cards-sort-label">Sort</label>
               <select id="sort-select" class="control-select cards-sort-select">
@@ -229,7 +238,14 @@
                 <img id="detail-full-img" class="viewer-img" alt="" draggable="false" hidden />
               </div>
 
-              <div class="zoom-controls viewer-zoom-controls" role="group" aria-label="Image zoom controls">
+              <div
+                id="viewer-zoom-controls"
+                class="zoom-controls viewer-zoom-controls"
+                role="toolbar"
+                focusgroup="toolbar wrap"
+                aria-label="Image zoom controls"
+                aria-controls="viewer-stage"
+              >
                 <button type="button" id="viewer-zoom-out" class="zoom-btn" aria-label="Zoom out" title="Zoom out">
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
                     <path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
@@ -241,7 +257,7 @@
                     <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                   </svg>
                 </button>
-                <span class="zoom-divider" aria-hidden="true"></span>
+                <span class="zoom-divider" role="separator" aria-orientation="vertical"></span>
                 <button
                   type="button"
                   id="viewer-zoom-reset"

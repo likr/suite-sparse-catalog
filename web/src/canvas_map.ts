@@ -107,6 +107,7 @@ export class CanvasMap {
   private panX = 0;
   private panY = 0;
 
+  private currentMode: "map" | "grid" = "map";
   private blend = 0; // 0 = Similarity Map, 1 = Grid
   private morphFrom = 0;
   private morphTo = 0;
@@ -115,6 +116,7 @@ export class CanvasMap {
 
   private camAnim: CameraAnimation | null = null;
   private pulse: LocatePulse | null = null;
+  private pulseTimeoutId: number | null = null;
 
   private hoveredId: string | null = null;
   private lastPreviewId: string | null = null;
@@ -233,7 +235,20 @@ export class CanvasMap {
   }
 
   setLayoutMode(mode: "map" | "grid", animate = true): void {
+    const modeChanged = mode !== this.currentMode;
+    this.currentMode = mode;
     const target = mode === "grid" ? 1 : 0;
+
+    if (
+      modeChanged &&
+      (this.camAnim !== null ||
+        Math.abs(this.zoom - 1) >= 1e-3 ||
+        Math.abs(this.panX) >= 0.5 ||
+        Math.abs(this.panY) >= 0.5)
+    ) {
+      this.resetCamera(animate);
+    }
+
     if (!animate || prefersReducedMotion()) {
       this.blend = target;
       this.morphFrom = target;
@@ -285,11 +300,22 @@ export class CanvasMap {
     } else {
       this.animateCameraTo(targetZoom, targetPanX, targetPanY, MORPH_DURATION_MS);
     }
+    if (this.pulseTimeoutId !== null) {
+      window.clearTimeout(this.pulseTimeoutId);
+      this.pulseTimeoutId = null;
+    }
     this.pulse = {
       matrixId: id,
       startTime: performance.now(),
       duration: PULSE_DURATION_MS,
     };
+    if (prefersReducedMotion()) {
+      this.pulseTimeoutId = window.setTimeout(() => {
+        this.pulseTimeoutId = null;
+        this.pulse = null;
+        this.requestRender();
+      }, PULSE_DURATION_MS);
+    }
     this.requestRender();
   }
 
@@ -298,6 +324,10 @@ export class CanvasMap {
     window.removeEventListener("blur", this.handleWindowBlur);
     window.removeEventListener("resize", this.handleViewportResize);
     window.visualViewport?.removeEventListener("resize", this.handleViewportResize);
+    if (this.pulseTimeoutId !== null) {
+      window.clearTimeout(this.pulseTimeoutId);
+      this.pulseTimeoutId = null;
+    }
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -430,7 +460,8 @@ export class CanvasMap {
   private zoomBy(factor: number): void {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
-    this.zoomAt(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, factor);
+    const { originX, originY } = this.getViewportFrame();
+    this.zoomAt(rect.left + originX, rect.top + originY, factor);
   }
 
   private zoomAt(clientX: number, clientY: number, factor: number): void {
@@ -526,7 +557,10 @@ export class CanvasMap {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       this.activePointers.set(e.pointerId, { x, y });
-      this.camAnim = null;
+      if (this.camAnim !== null) {
+        this.camAnim = null;
+        this.updateZoomControls();
+      }
 
       if (this.activePointers.size === 1) {
         this.dragPointerId = e.pointerId;
@@ -689,7 +723,7 @@ export class CanvasMap {
     );
 
     this.canvas.addEventListener("keydown", (e) => {
-      if (!this.active || this.isModalOpen()) return;
+      if (!this.active || this.isModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
       const activeEl = document.activeElement;
       if (activeEl instanceof HTMLElement) {
         const tag = activeEl.tagName;
@@ -699,9 +733,6 @@ export class CanvasMap {
       }
 
       const step = e.shiftKey ? 120 : 48;
-      const rect = this.canvas.getBoundingClientRect();
-      const centerX = rect.left + rect.width * 0.5;
-      const centerY = rect.top + rect.height * 0.5;
 
       switch (e.key) {
         case "ArrowLeft":
@@ -743,12 +774,12 @@ export class CanvasMap {
         case "+":
         case "=":
           e.preventDefault();
-          this.zoomAt(centerX, centerY, ZOOM_BUTTON_FACTOR);
+          this.zoomBy(ZOOM_BUTTON_FACTOR);
           break;
         case "-":
         case "_":
           e.preventDefault();
-          this.zoomAt(centerX, centerY, 1 / ZOOM_BUTTON_FACTOR);
+          this.zoomBy(1 / ZOOM_BUTTON_FACTOR);
           break;
         case "0":
         case "r":
@@ -820,7 +851,7 @@ export class CanvasMap {
     }
   }
 
-  private clearHover(): void {
+  clearHover(): void {
     if (this.hoveredId !== null) {
       this.hoveredId = null;
       this.canvas.style.cursor = "grab";
@@ -845,16 +876,18 @@ export class CanvasMap {
     }
 
     this.hoverPreviewEl.hidden = false;
-    const cardW = 280;
-    const cardH = 122;
+    const cardW = this.hoverPreviewEl.offsetWidth || 288;
+    const cardH = this.hoverPreviewEl.offsetHeight || 122;
     const margin = 16;
     let left = sx + margin;
     let top = sy + margin;
     if (left + cardW > this.cssWidth - 12) {
       left = Math.max(12, sx - cardW - margin);
     }
-    if (top + cardH > this.cssHeight - 12) {
-      top = Math.max(12, sy - cardH - margin);
+    const nearZoomControls = left + cardW > this.cssWidth - 224;
+    const maxBottom = nearZoomControls ? this.cssHeight - 64 : this.cssHeight - 12;
+    if (top + cardH > maxBottom) {
+      top = Math.max(12, Math.min(sy - cardH - margin, maxBottom - cardH));
     }
     this.hoverPreviewEl.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
   }
@@ -901,7 +934,7 @@ export class CanvasMap {
     if (this.pulse) {
       if (now - this.pulse.startTime >= this.pulse.duration) {
         this.pulse = null;
-      } else {
+      } else if (!prefersReducedMotion()) {
         keepAnimating = true;
       }
     }
@@ -992,31 +1025,42 @@ export class CanvasMap {
       );
     }
 
-    // Pass 3: Locate on Map pulse ring
+    // Pass 3: Locate on Map highlight
     if (this.pulse) {
       const target = this.nodeById.get(this.pulse.matrixId);
       if (target) {
         const geom = this.getNodeGeometry(target);
-        const progress = clamp((now - this.pulse.startTime) / this.pulse.duration, 0, 1);
-        const wave = (progress * 3) % 1;
-        const fade = 1 - progress;
-        const radius = geom.sizePx * 0.65 + wave * 34;
-
         ctx.save();
-        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.95 * fade * (1 - wave * 0.5)).toFixed(3)})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(geom.sx, geom.sy, radius, 0, Math.PI * 2);
-        ctx.stroke();
+        if (prefersReducedMotion()) {
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.95)";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(
+            geom.sx - geom.sizePx * 0.56,
+            geom.sy - geom.sizePx * 0.56,
+            geom.sizePx * 1.12,
+            geom.sizePx * 1.12,
+          );
+        } else {
+          const progress = clamp((now - this.pulse.startTime) / this.pulse.duration, 0, 1);
+          const wave = (progress * 3) % 1;
+          const fade = 1 - progress;
+          const radius = geom.sizePx * 0.65 + wave * 34;
 
-        ctx.strokeStyle = `rgba(250, 204, 21, ${(0.85 * fade).toFixed(3)})`;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(
-          geom.sx - geom.sizePx * 0.55,
-          geom.sy - geom.sizePx * 0.55,
-          geom.sizePx * 1.1,
-          geom.sizePx * 1.1,
-        );
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(0.95 * fade * (1 - wave * 0.5)).toFixed(3)})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(geom.sx, geom.sy, radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(250, 204, 21, ${(0.85 * fade).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(
+            geom.sx - geom.sizePx * 0.55,
+            geom.sy - geom.sizePx * 0.55,
+            geom.sizePx * 1.1,
+            geom.sizePx * 1.1,
+          );
+        }
         ctx.restore();
       }
     }

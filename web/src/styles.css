@@ -490,6 +490,10 @@ body {
   margin-bottom: 14px;
 }
 
+.cards-toolbar[hidden] {
+  display: none;
+}
+
 .cards-sort {
   display: inline-flex;
   align-items: center;
@@ -764,6 +768,7 @@ dialog::backdrop {
   width: 100%;
   aspect-ratio: 1 / 1;
   max-height: 76dvh;
+  padding: 12px 12px 54px 12px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -771,11 +776,15 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: grab;
+  cursor: default;
   user-select: none;
 }
 
-.viewer-stage.is-dragging {
+.viewer-stage.is-pannable {
+  cursor: grab;
+}
+
+.viewer-stage.is-pannable.is-dragging {
   cursor: grabbing;
 }
 
@@ -855,7 +864,8 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
+  flex-wrap: wrap;
   min-block-size: 28px;
 }
 
@@ -1042,6 +1052,22 @@ dialog::backdrop {
   }
 }
 
+@media (max-width: 960px) and (min-width: 769px) {
+  .filters-group {
+    flex: 1 1 360px;
+    gap: 6px;
+  }
+
+  .search-input {
+    flex: 1 1 130px;
+    max-width: 200px;
+  }
+
+  .control-select {
+    max-width: 152px;
+  }
+}
+
 @media (max-width: 920px) {
   .detail-body {
     display: flex;
@@ -1058,7 +1084,7 @@ dialog::backdrop {
   .viewer-stage {
     flex: 0 0 auto;
     height: auto;
-    max-height: none;
+    max-height: min(60dvh, 460px);
     min-height: 0;
   }
 
@@ -1196,9 +1222,18 @@ dialog::backdrop {
   .top-header.is-filters-open .filters-group {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .top-header.is-filters-open .search-input,
+  .top-header.is-filters-open .btn-clear-filters {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 640px) {
+  .viewer-stage {
+    padding: 8px 8px 48px 8px;
+    aspect-ratio: 1 / 1.08;
+  }
   .cards-section {
     padding: 12px 12px 20px;
   }
@@ -1271,6 +1306,38 @@ dialog::backdrop {
   .map-zoom-controls {
     inset-inline-end: max(10px, env(safe-area-inset-right, 0px));
     inset-block-end: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Mobile landscape dialog: side-by-side viewer and details so full artwork fits viewport height */
+@media (max-height: 500px) and (min-width: 560px) {
+  .detail-body {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.95fr) minmax(260px, 1.15fr);
+    overflow: hidden;
+  }
+
+  .viewer-column {
+    min-height: 0;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    padding: 10px;
+  }
+
+  .viewer-stage {
+    flex: 1 1 auto;
+    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
+    max-height: none;
+    min-height: 0;
+    padding: 8px 8px 54px 8px;
+  }
+
+  .meta-column {
+    overflow: auto;
+    padding: 10px 12px;
+    gap: 14px;
   }
 }
 
