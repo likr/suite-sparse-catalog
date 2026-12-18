@@ -9,8 +9,10 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+os.environ.setdefault("NUMBA_NUM_THREADS", "1")
 
 import argparse
+import inspect
 import json
 import logging
 import math
@@ -38,6 +40,10 @@ from pipeline.ssstats import MatrixEntry, load_ssstats
 
 LOGGER = logging.getLogger("pipeline.build_map")
 BG_RGB = (11, 15, 23)  # #0b0f17
+UMAP_N_NEIGHBORS = 40
+UMAP_MIN_DIST = 0.22
+UMAP_METRIC = "cosine"
+UMAP_RANDOM_STATE = 42
 
 
 @dataclass(frozen=True)
@@ -292,38 +298,81 @@ def compute_top_similar(
     return top_lists
 
 
+def compress_radial_outliers(
+    coords: np.ndarray,
+    fence_iqr: float = 2.0,
+    excess_scale: float = 0.30,
+) -> np.ndarray:
+    """Smoothly compress extreme radial outlier islands without perturbing bulk points."""
+    pos = np.array(coords, dtype=np.float64, copy=True)
+    if pos.shape[0] < 10:
+        return pos
+
+    med = np.median(pos, axis=0)
+    vec = pos - med
+    r = np.hypot(vec[:, 0], vec[:, 1])
+    q25, q75 = np.percentile(r, [25.0, 75.0])
+    if float(q75) <= 1e-12:
+        return pos
+
+    iqr = max(float(q75 - q25), float(q75) * 0.1)
+    r_fence = float(q75) + fence_iqr * iqr
+    r_excess_max = max(float(q75) * excess_scale, iqr * 0.5)
+    mask = r > r_fence
+    if np.any(mask):
+        over = r[mask] - r_fence
+        new_r = r_fence + r_excess_max * np.log1p(over / max(r_excess_max, 1e-9))
+        scale = new_r / np.maximum(r[mask], 1e-12)
+        pos[mask] = med + vec[mask] * scale[:, None]
+    return pos
+
+
 def normalize_aspect_preserving(
     coords: np.ndarray,
     low: float = 0.06,
     high: float = 0.94,
+    max_aspect_squeeze: float = 1.0,
 ) -> np.ndarray:
-    """Aspect-preserving normalization into `[low, high]^2` centered at `(0.5, 0.5)`."""
+    """Normalize into `[low, high]^2` centered at `(0.5, 0.5)`, optionally easing minor-axis squeeze."""
+    if max_aspect_squeeze < 1.0:
+        raise ValueError(f"max_aspect_squeeze must be >= 1.0, got {max_aspect_squeeze}")
     out = np.empty_like(coords, dtype=np.float64)
     if coords.shape[0] == 0:
         return out
     mins = coords.min(axis=0)
     maxs = coords.max(axis=0)
-    span = float(max(maxs[0] - mins[0], maxs[1] - mins[1]))
+    span_x = float(maxs[0] - mins[0])
+    span_y = float(maxs[1] - mins[1])
+    span = max(span_x, span_y)
     cx = 0.5 * float(mins[0] + maxs[0])
     cy = 0.5 * float(mins[1] + maxs[1])
     target_span = high - low
+    mid = 0.5 * (low + high)
     if span > 1e-12:
-        scale = target_span / span
-        out[:, 0] = 0.5 + (coords[:, 0] - cx) * scale
-        out[:, 1] = 0.5 + (coords[:, 1] - cy) * scale
+        sx = target_span / span
+        sy = target_span / span
+        if max_aspect_squeeze > 1.0 and span_x > 1e-12 and span_y > 1e-12:
+            if span_x < span_y:
+                sx = min(target_span / span_x, sy * max_aspect_squeeze)
+            elif span_y < span_x:
+                sy = min(target_span / span_y, sx * max_aspect_squeeze)
+        out[:, 0] = mid + (coords[:, 0] - cx) * sx
+        out[:, 1] = mid + (coords[:, 1] - cy) * sy
     else:
-        out.fill(0.5)
+        out.fill(mid)
     return out
 
 
 def relax_box_overlaps(
     coords: np.ndarray,
-    iterations: int = 150,
-    damping: float = 0.45,
-    clamp_low: float = 0.04,
-    clamp_high: float = 0.96,
+    iterations: int = 500,
+    damping: float = 0.50,
+    clamp_low: float = 0.03,
+    clamp_high: float = 0.97,
 ) -> np.ndarray:
-    """Deterministic pairwise box-overlap relaxation in normalized `[0, 1]^2` space."""
+    """Deterministic pairwise box-overlap relaxation with symmetric re-centering in `[0, 1]^2`."""
+    if clamp_low > clamp_high:
+        raise ValueError(f"clamp_low ({clamp_low}) must be <= clamp_high ({clamp_high})")
     pos = np.array(coords, dtype=np.float64, copy=True)
     k_count = pos.shape[0]
     if k_count <= 1:
@@ -331,6 +380,8 @@ def relax_box_overlaps(
 
     box_size = min(0.055, 0.78 / math.sqrt(max(k_count, 1)))
     tri_i, tri_j = np.triu_indices(k_count, k=1)
+    avail = clamp_high - clamp_low
+    mid = 0.5 * (clamp_low + clamp_high)
 
     for _ in range(iterations):
         dx = pos[tri_j, 0] - pos[tri_i, 0]
@@ -366,21 +417,46 @@ def relax_box_overlaps(
         tx = np.where(abs_ux > 1e-12, (box_size - np.abs(odx)) / np.maximum(abs_ux, 1e-12), np.inf)
         ty = np.where(abs_uy > 1e-12, (box_size - np.abs(ody)) / np.maximum(abs_uy, 1e-12), np.inf)
         sep_needed = np.minimum(tx, ty)
-        push = 0.5 * damping * sep_needed
 
+        # Degree-normalized step damping avoids oscillation when nodes overlap multiple neighbors.
+        deg = np.zeros(k_count, dtype=np.float64)
+        np.add.at(deg, ii, 1.0)
+        np.add.at(deg, jj, 1.0)
+
+        push = 0.5 * damping * sep_needed
         delta = np.stack((ux * push, uy * push), axis=1)
         disp = np.zeros_like(pos)
         np.add.at(disp, ii, -delta)
         np.add.at(disp, jj, delta)
-        pos = np.clip(pos + disp, clamp_low, clamp_high)
+        disp /= np.maximum(1.0, np.sqrt(deg))[:, None]
+        pos = pos + disp
 
-    return pos
+        # Re-center symmetrically inside [clamp_low, clamp_high] so expansion never piles on one wall.
+        mins = pos.min(axis=0)
+        maxs = pos.max(axis=0)
+        for axis in (0, 1):
+            span = float(maxs[axis] - mins[axis])
+            if span <= avail:
+                if mins[axis] < clamp_low:
+                    pos[:, axis] += clamp_low - float(mins[axis])
+                elif maxs[axis] > clamp_high:
+                    pos[:, axis] -= float(maxs[axis]) - clamp_high
+            else:
+                center = 0.5 * float(mins[axis] + maxs[axis])
+                pos[:, axis] += mid - center
+                pos[:, axis] = np.clip(pos[:, axis], clamp_low, clamp_high)
+
+    mins = pos.min(axis=0)
+    maxs = pos.max(axis=0)
+    pos[:, 0] += mid - 0.5 * float(mins[0] + maxs[0])
+    pos[:, 1] += mid - 0.5 * float(mins[1] + maxs[1])
+    return np.clip(pos, clamp_low, clamp_high)
 
 
 def compute_umap_layout(embeddings: np.ndarray) -> tuple[np.ndarray, int]:
-    """Compute UMAP 2D coordinates, normalize preserving aspect, and relax overlaps."""
+    """Compute UMAP 2D coordinates, tame extreme outliers, normalize, and relax overlaps."""
     k_count = embeddings.shape[0]
-    eff_neighbors = min(15, max(2, k_count - 1))
+    eff_neighbors = min(UMAP_N_NEIGHBORS, max(2, k_count - 1))
     init_mode = "random" if k_count < 4 else "spectral"
 
     if k_count == 1:
@@ -388,25 +464,35 @@ def compute_umap_layout(embeddings: np.ndarray) -> tuple[np.ndarray, int]:
     elif k_count == 2:
         raw_coords = np.array([[0.0, 0.0], [1.0, 0.0]], dtype=np.float64)
     else:
-        reducer = umap.UMAP(
-            n_neighbors=eff_neighbors,
-            min_dist=0.22,
-            metric="cosine",
-            init=init_mode,
-            random_state=42,
-        )
+        umap_kwargs: dict[str, Any] = {
+            "n_neighbors": eff_neighbors,
+            "min_dist": UMAP_MIN_DIST,
+            "metric": UMAP_METRIC,
+            "init": init_mode,
+            "random_state": UMAP_RANDOM_STATE,
+            "n_jobs": 1,
+        }
+        if "compatibility_layout" in inspect.signature(umap.UMAP.__init__).parameters:
+            umap_kwargs["compatibility_layout"] = True
+        reducer = umap.UMAP(**umap_kwargs)
         raw_coords = np.asarray(reducer.fit_transform(embeddings), dtype=np.float64)
 
     if raw_coords.shape != (k_count, 2) or not np.all(np.isfinite(raw_coords)):
         raise RuntimeError(f"UMAP produced invalid coordinates: shape={raw_coords.shape}")
 
-    normalized = normalize_aspect_preserving(raw_coords, low=0.06, high=0.94)
+    tamed = compress_radial_outliers(raw_coords)
+    normalized = normalize_aspect_preserving(
+        tamed,
+        low=0.08,
+        high=0.92,
+        max_aspect_squeeze=1.15,
+    )
     relaxed = relax_box_overlaps(
         normalized,
-        iterations=150,
-        damping=0.45,
-        clamp_low=0.04,
-        clamp_high=0.96,
+        iterations=500,
+        damping=0.50,
+        clamp_low=0.03,
+        clamp_high=0.97,
     )
     return relaxed, eff_neighbors
 
@@ -571,9 +657,9 @@ def build_catalog_payload(
             "embedding": "DINOv2 ViT-S/14 + D4 (8-way dihedral mean, 384-d L2)",
             "umapParams": {
                 "nNeighbors": int(eff_neighbors),
-                "minDist": 0.22,
-                "metric": "cosine",
-                "randomState": 42,
+                "minDist": UMAP_MIN_DIST,
+                "metric": UMAP_METRIC,
+                "randomState": UMAP_RANDOM_STATE,
             },
         },
         "atlas": {

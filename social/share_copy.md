@@ -122,8 +122,8 @@ https://likr.github.io/suite-sparse-catalog/
 | ファイル | 解像度 / 格子 | 用途・特徴 |
 |---|---|---|
 | `web/public/images/ogp.png` | `1200×630`（`30×11`） | HTML の `og:image` / `twitter:image` 用。URL シェア時のリンクカードで自動表示されます。下部余白を確保しており X のドメイン表示と重なりません。 |
-| `social/sns_grid_showcase.png` | `2400×1800`（`22×15`） | 投稿へ画像を直接添付する際の第一候補。タイトル・`330 Matrices / 81 Groups / 48 Kinds` ピル・URL・パイプラインフッターを含み、タイムライン上でひと目で内容が伝わります（4.55 MB / X の 5 MB 上限未満）。 |
-| `social/sns_grid_pure.png` | `2400×1656`（`22×15`） | テキストなしの純粋な全 330 行列一覧ウォール。画像そのものの造形美を強調したい投稿や、スレッドの 2・3 投目、Bluesky / Instagram 等のビジュアル重視投稿向け（4.62 MB / X の 5 MB 上限未満）。 |
+| `social/sns_grid_showcase.png` | `2400×1800`（`22×15`） | 投稿へ画像を直接添付する際の第一候補。タイトル・`330 Matrices / 81 Groups / 48 Kinds` ピル・URL・パイプラインフッターを含み、タイムライン上でひと目で内容が伝わります（4.51 MB / X の 5 MB 上限未満）。 |
+| `social/sns_grid_pure.png` | `2400×1656`（`22×15`） | テキストなしの純粋な全 330 行列一覧ウォール。画像そのものの造形美を強調したい投稿や、スレッドの 2・3 投目、Bluesky / Instagram 等のビジュアル重視投稿向け（4.58 MB / X の 5 MB 上限未満）。 |
 
 > **SNS 投稿時のヒント**: X でリンクカード（`ogp.png`）を大きく出したい場合は画像を添付せず URL のみを投稿し、タイムラインでの情報密度・解像度を最大化したい場合は `social/sns_grid_showcase.png` または `social/sns_grid_pure.png` を画像として直接添付してください。
 

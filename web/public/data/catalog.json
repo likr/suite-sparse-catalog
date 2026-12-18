@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-18T08:56:30Z",
+  "generatedAt": "2026-12-18T13:49:16Z",
   "summary": {
     "totalMatched": 330,
     "renderedCount": 330,
@@ -11,7 +11,7 @@
     "method": "DegTether Cauchy (Metal in-core, seed=42, iters=2000, k2=32, spring=0.18/q=2, coercive=0.04, lr_div=2.0, bridge-reattach=2.5/0.02, refine=2, wgpu render)",
     "embedding": "DINOv2 ViT-S/14 + D4 (8-way dihedral mean, 384-d L2)",
     "umapParams": {
-      "nNeighbors": 15,
+      "nNeighbors": 40,
       "minDist": 0.22,
       "metric": "cosine",
       "randomState": 42
@@ -56,11 +56,11 @@
         "metalAllocMb": 262.47
       },
       "umap": {
-        "x": 0.710932,
-        "y": 0.077629
+        "x": 0.424801,
+        "y": 0.179567
       },
       "grid": {
-        "col": 7,
+        "col": 6,
         "row": 1
       },
       "atlasIndex": 0,
@@ -130,11 +130,11 @@
         "metalAllocMb": 155.47
       },
       "umap": {
-        "x": 0.920706,
-        "y": 0.281544
+        "x": 0.21134,
+        "y": 0.324068
       },
       "grid": {
-        "col": 16,
+        "col": 2,
         "row": 4
       },
       "atlasIndex": 1,
@@ -204,12 +204,12 @@
         "metalAllocMb": 346.38
       },
       "umap": {
-        "x": 0.809605,
-        "y": 0.287415
+        "x": 0.58282,
+        "y": 0.525812
       },
       "grid": {
-        "col": 12,
-        "row": 5
+        "col": 11,
+        "row": 9
       },
       "atlasIndex": 2,
       "topSimilar": [
@@ -278,12 +278,12 @@
         "metalAllocMb": 244.88
       },
       "umap": {
-        "x": 0.370793,
-        "y": 0.370139
+        "x": 0.930247,
+        "y": 0.121399
       },
       "grid": {
-        "col": 0,
-        "row": 5
+        "col": 18,
+        "row": 1
       },
       "atlasIndex": 3,
       "topSimilar": [
@@ -352,12 +352,12 @@
         "metalAllocMb": 244.61
       },
       "umap": {
-        "x": 0.411138,
-        "y": 0.370266
+        "x": 0.870493,
+        "y": 0.164301
       },
       "grid": {
-        "col": 0,
-        "row": 6
+        "col": 17,
+        "row": 2
       },
       "atlasIndex": 4,
       "topSimilar": [
@@ -426,12 +426,12 @@
         "metalAllocMb": 114.3
       },
       "umap": {
-        "x": 0.409353,
-        "y": 0.540706
+        "x": 0.843735,
+        "y": 0.073408
       },
       "grid": {
-        "col": 1,
-        "row": 10
+        "col": 16,
+        "row": 1
       },
       "atlasIndex": 5,
       "topSimilar": [
@@ -500,12 +500,12 @@
         "metalAllocMb": 125.41
       },
       "umap": {
-        "x": 0.457396,
-        "y": 0.456645
+        "x": 0.886668,
+        "y": 0.077925
       },
       "grid": {
-        "col": 2,
-        "row": 8
+        "col": 17,
+        "row": 0
       },
       "atlasIndex": 6,
       "topSimilar": [
@@ -574,12 +574,12 @@
         "metalAllocMb": 136.8
       },
       "umap": {
-        "x": 0.460514,
-        "y": 0.412797
+        "x": 0.7993,
+        "y": 0.03
       },
       "grid": {
-        "col": 2,
-        "row": 7
+        "col": 15,
+        "row": 0
       },
       "atlasIndex": 7,
       "topSimilar": [
@@ -648,12 +648,12 @@
         "metalAllocMb": 133.25
       },
       "umap": {
-        "x": 0.919578,
-        "y": 0.415195
+        "x": 0.371399,
+        "y": 0.562604
       },
       "grid": {
-        "col": 15,
-        "row": 8
+        "col": 7,
+        "row": 10
       },
       "atlasIndex": 8,
       "topSimilar": [
@@ -722,12 +722,12 @@
         "metalAllocMb": 103.42
       },
       "umap": {
-        "x": 0.453692,
-        "y": 0.498662
+        "x": 0.842998,
+        "y": 0.03047
       },
       "grid": {
-        "col": 1,
-        "row": 9
+        "col": 16,
+        "row": 0
       },
       "atlasIndex": 9,
       "topSimilar": [
@@ -796,12 +796,12 @@
         "metalAllocMb": 225.64
       },
       "umap": {
-        "x": 0.74952,
-        "y": 0.220622
+        "x": 0.78445,
+        "y": 0.287297
       },
       "grid": {
-        "col": 9,
-        "row": 3
+        "col": 15,
+        "row": 5
       },
       "atlasIndex": 10,
       "topSimilar": [
@@ -870,12 +870,12 @@
         "metalAllocMb": 469.81
       },
       "umap": {
-        "x": 0.9231,
-        "y": 0.714827
+        "x": 0.287033,
+        "y": 0.605314
       },
       "grid": {
-        "col": 16,
-        "row": 14
+        "col": 4,
+        "row": 10
       },
       "atlasIndex": 11,
       "topSimilar": [
@@ -944,12 +944,12 @@
         "metalAllocMb": 154.0
       },
       "umap": {
-        "x": 0.672933,
-        "y": 0.162456
+        "x": 0.512597,
+        "y": 0.297736
       },
       "grid": {
-        "col": 6,
-        "row": 2
+        "col": 9,
+        "row": 4
       },
       "atlasIndex": 12,
       "topSimilar": [
@@ -1018,12 +1018,12 @@
         "metalAllocMb": 180.61
       },
       "umap": {
-        "x": 0.692269,
-        "y": 0.541189
+        "x": 0.379577,
+        "y": 0.477701
       },
       "grid": {
-        "col": 8,
-        "row": 10
+        "col": 7,
+        "row": 8
       },
       "atlasIndex": 13,
       "topSimilar": [
@@ -1092,12 +1092,12 @@
         "metalAllocMb": 460.53
       },
       "umap": {
-        "x": 0.730262,
-        "y": 0.680171
+        "x": 0.49867,
+        "y": 0.483061
       },
       "grid": {
         "col": 9,
-        "row": 14
+        "row": 8
       },
       "atlasIndex": 14,
       "topSimilar": [
@@ -1166,12 +1166,12 @@
         "metalAllocMb": 105.75
       },
       "umap": {
-        "x": 0.882281,
-        "y": 0.428622
+        "x": 0.11478,
+        "y": 0.785243
       },
       "grid": {
-        "col": 14,
-        "row": 8
+        "col": 1,
+        "row": 14
       },
       "atlasIndex": 15,
       "topSimilar": [
@@ -1240,12 +1240,12 @@
         "metalAllocMb": 98.56
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.744032
+        "x": 0.11438,
+        "y": 0.724874
       },
       "grid": {
-        "col": 18,
-        "row": 15
+        "col": 1,
+        "row": 13
       },
       "atlasIndex": 16,
       "topSimilar": [
@@ -1314,12 +1314,12 @@
         "metalAllocMb": 99.14
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.456537
+        "x": 0.200253,
+        "y": 0.784984
       },
       "grid": {
-        "col": 18,
-        "row": 9
+        "col": 3,
+        "row": 14
       },
       "atlasIndex": 17,
       "topSimilar": [
@@ -1388,12 +1388,12 @@
         "metalAllocMb": 120.97
       },
       "umap": {
-        "x": 0.809271,
-        "y": 0.676344
+        "x": 0.370416,
+        "y": 0.775645
       },
       "grid": {
-        "col": 12,
-        "row": 13
+        "col": 7,
+        "row": 14
       },
       "atlasIndex": 18,
       "topSimilar": [
@@ -1462,12 +1462,12 @@
         "metalAllocMb": 108.41
       },
       "umap": {
-        "x": 0.694117,
-        "y": 0.573417
+        "x": 0.455274,
+        "y": 0.648067
       },
       "grid": {
-        "col": 8,
-        "row": 11
+        "col": 9,
+        "row": 12
       },
       "atlasIndex": 19,
       "topSimilar": [
@@ -1536,11 +1536,11 @@
         "metalAllocMb": 132.88
       },
       "umap": {
-        "x": 0.892657,
-        "y": 0.715634
+        "x": 0.157858,
+        "y": 0.827794
       },
       "grid": {
-        "col": 15,
+        "col": 2,
         "row": 15
       },
       "atlasIndex": 20,
@@ -1610,12 +1610,12 @@
         "metalAllocMb": 96.77
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.496775
+        "x": 0.097395,
+        "y": 0.682
       },
       "grid": {
-        "col": 17,
-        "row": 10
+        "col": 0,
+        "row": 11
       },
       "atlasIndex": 21,
       "topSimilar": [
@@ -1684,12 +1684,12 @@
         "metalAllocMb": 98.66
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.599771
+        "x": 0.114625,
+        "y": 0.827782
       },
       "grid": {
-        "col": 17,
-        "row": 12
+        "col": 1,
+        "row": 15
       },
       "atlasIndex": 22,
       "topSimilar": [
@@ -1758,11 +1758,11 @@
         "metalAllocMb": 108.41
       },
       "umap": {
-        "x": 0.660024,
-        "y": 0.581949
+        "x": 0.497588,
+        "y": 0.611005
       },
       "grid": {
-        "col": 7,
+        "col": 10,
         "row": 11
       },
       "atlasIndex": 23,
@@ -1832,12 +1832,12 @@
         "metalAllocMb": 132.88
       },
       "umap": {
-        "x": 0.921612,
-        "y": 0.796175
+        "x": 0.072373,
+        "y": 0.767672
       },
       "grid": {
-        "col": 16,
-        "row": 16
+        "col": 0,
+        "row": 13
       },
       "atlasIndex": 24,
       "topSimilar": [
@@ -1906,12 +1906,12 @@
         "metalAllocMb": 170.41
       },
       "umap": {
-        "x": 0.649027,
-        "y": 0.464901
+        "x": 0.498075,
+        "y": 0.653995
       },
       "grid": {
-        "col": 6,
-        "row": 9
+        "col": 10,
+        "row": 12
       },
       "atlasIndex": 25,
       "topSimilar": [
@@ -1980,12 +1980,12 @@
         "metalAllocMb": 163.95
       },
       "umap": {
-        "x": 0.847213,
-        "y": 0.561033
+        "x": 0.583086,
+        "y": 0.785853
       },
       "grid": {
-        "col": 14,
-        "row": 11
+        "col": 11,
+        "row": 15
       },
       "atlasIndex": 26,
       "topSimilar": [
@@ -2054,12 +2054,12 @@
         "metalAllocMb": 97.27
       },
       "umap": {
-        "x": 0.846754,
-        "y": 0.527552
+        "x": 0.590487,
+        "y": 0.828764
       },
       "grid": {
-        "col": 13,
-        "row": 11
+        "col": 11,
+        "row": 16
       },
       "atlasIndex": 27,
       "topSimilar": [
@@ -2128,12 +2128,12 @@
         "metalAllocMb": 415.3
       },
       "umap": {
-        "x": 0.655145,
-        "y": 0.624804
+        "x": 0.541277,
+        "y": 0.482975
       },
       "grid": {
-        "col": 7,
-        "row": 12
+        "col": 10,
+        "row": 8
       },
       "atlasIndex": 28,
       "topSimilar": [
@@ -2202,12 +2202,12 @@
         "metalAllocMb": 415.3
       },
       "umap": {
-        "x": 0.695989,
-        "y": 0.638702
+        "x": 0.540654,
+        "y": 0.52579
       },
       "grid": {
-        "col": 8,
-        "row": 13
+        "col": 10,
+        "row": 9
       },
       "atlasIndex": 29,
       "topSimilar": [
@@ -2276,11 +2276,11 @@
         "metalAllocMb": 125.69
       },
       "umap": {
-        "x": 0.805636,
-        "y": 0.835391
+        "x": 0.338644,
+        "y": 0.861228
       },
       "grid": {
-        "col": 11,
+        "col": 6,
         "row": 16
       },
       "atlasIndex": 30,
@@ -2350,12 +2350,12 @@
         "metalAllocMb": 112.41
       },
       "umap": {
-        "x": 0.602216,
-        "y": 0.830242
+        "x": 0.750638,
+        "y": 0.611974
       },
       "grid": {
-        "col": 4,
-        "row": 17
+        "col": 16,
+        "row": 11
       },
       "atlasIndex": 31,
       "topSimilar": [
@@ -2424,11 +2424,11 @@
         "metalAllocMb": 225.34
       },
       "umap": {
-        "x": 0.691287,
-        "y": 0.427815
+        "x": 0.673813,
+        "y": 0.483247
       },
       "grid": {
-        "col": 7,
+        "col": 13,
         "row": 8
       },
       "atlasIndex": 32,
@@ -2498,11 +2498,11 @@
         "metalAllocMb": 248.58
       },
       "umap": {
-        "x": 0.412329,
-        "y": 0.498263
+        "x": 0.724889,
+        "y": 0.48213
       },
       "grid": {
-        "col": 0,
+        "col": 15,
         "row": 9
       },
       "atlasIndex": 33,
@@ -2572,12 +2572,12 @@
         "metalAllocMb": 224.92
       },
       "umap": {
-        "x": 0.417669,
-        "y": 0.4558
+        "x": 0.767835,
+        "y": 0.525011
       },
       "grid": {
-        "col": 1,
-        "row": 8
+        "col": 16,
+        "row": 10
       },
       "atlasIndex": 34,
       "topSimilar": [
@@ -2646,12 +2646,12 @@
         "metalAllocMb": 123.52
       },
       "umap": {
-        "x": 0.88221,
-        "y": 0.39924
+        "x": 0.209957,
+        "y": 0.365935
       },
       "grid": {
-        "col": 14,
-        "row": 7
+        "col": 3,
+        "row": 5
       },
       "atlasIndex": 35,
       "topSimilar": [
@@ -2720,11 +2720,11 @@
         "metalAllocMb": 141.25
       },
       "umap": {
-        "x": 0.806881,
-        "y": 0.716189
+        "x": 0.455518,
+        "y": 0.733048
       },
       "grid": {
-        "col": 11,
+        "col": 9,
         "row": 14
       },
       "atlasIndex": 36,
@@ -2794,12 +2794,12 @@
         "metalAllocMb": 161.08
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.37475
+        "x": 0.242732,
+        "y": 0.615593
       },
       "grid": {
-        "col": 18,
-        "row": 7
+        "col": 4,
+        "row": 11
       },
       "atlasIndex": 37,
       "topSimilar": [
@@ -2868,12 +2868,12 @@
         "metalAllocMb": 121.91
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.248735
+        "x": 0.199845,
+        "y": 0.616047
       },
       "grid": {
-        "col": 17,
-        "row": 4
+        "col": 3,
+        "row": 11
       },
       "atlasIndex": 38,
       "topSimilar": [
@@ -2942,12 +2942,12 @@
         "metalAllocMb": 129.92
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.29091
+        "x": 0.200039,
+        "y": 0.574225
       },
       "grid": {
-        "col": 18,
-        "row": 5
+        "col": 2,
+        "row": 10
       },
       "atlasIndex": 39,
       "topSimilar": [
@@ -3016,8 +3016,8 @@
         "metalAllocMb": 118.16
       },
       "umap": {
-        "x": 0.713384,
-        "y": 0.178876
+        "x": 0.464398,
+        "y": 0.22283
       },
       "grid": {
         "col": 7,
@@ -3090,12 +3090,12 @@
         "metalAllocMb": 132.97
       },
       "umap": {
-        "x": 0.753043,
-        "y": 0.072683
+        "x": 0.426266,
+        "y": 0.308341
       },
       "grid": {
-        "col": 9,
-        "row": 0
+        "col": 7,
+        "row": 4
       },
       "atlasIndex": 41,
       "topSimilar": [
@@ -3164,12 +3164,12 @@
         "metalAllocMb": 107.98
       },
       "umap": {
-        "x": 0.807751,
-        "y": 0.451899
+        "x": 0.28695,
+        "y": 0.818404
       },
       "grid": {
-        "col": 12,
-        "row": 8
+        "col": 5,
+        "row": 15
       },
       "atlasIndex": 42,
       "topSimilar": [
@@ -3238,12 +3238,12 @@
         "metalAllocMb": 165.94
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.578439
+        "x": 0.122854,
+        "y": 0.433839
       },
       "grid": {
-        "col": 18,
-        "row": 12
+        "col": 1,
+        "row": 6
       },
       "atlasIndex": 43,
       "topSimilar": [
@@ -3312,12 +3312,12 @@
         "metalAllocMb": 186.69
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.227886
+        "x": 0.1571,
+        "y": 0.615743
       },
       "grid": {
-        "col": 17,
-        "row": 3
+        "col": 2,
+        "row": 11
       },
       "atlasIndex": 44,
       "topSimilar": [
@@ -3386,12 +3386,12 @@
         "metalAllocMb": 227.75
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.416264
+        "x": 0.244837,
+        "y": 0.573637
       },
       "grid": {
-        "col": 17,
-        "row": 8
+        "col": 3,
+        "row": 10
       },
       "atlasIndex": 45,
       "topSimilar": [
@@ -3460,12 +3460,12 @@
         "metalAllocMb": 208.53
       },
       "umap": {
-        "x": 0.885805,
-        "y": 0.366496
+        "x": 0.199888,
+        "y": 0.700063
       },
       "grid": {
-        "col": 15,
-        "row": 7
+        "col": 3,
+        "row": 12
       },
       "atlasIndex": 46,
       "topSimilar": [
@@ -3534,11 +3534,11 @@
         "metalAllocMb": 182.61
       },
       "umap": {
-        "x": 0.612107,
-        "y": 0.544736
+        "x": 0.709441,
+        "y": 0.56903
       },
       "grid": {
-        "col": 5,
+        "col": 14,
         "row": 10
       },
       "atlasIndex": 47,
@@ -3608,11 +3608,11 @@
         "metalAllocMb": 277.2
       },
       "umap": {
-        "x": 0.769398,
-        "y": 0.431493
+        "x": 0.626878,
+        "y": 0.483008
       },
       "grid": {
-        "col": 10,
+        "col": 12,
         "row": 8
       },
       "atlasIndex": 48,
@@ -3682,11 +3682,11 @@
         "metalAllocMb": 118.42
       },
       "umap": {
-        "x": 0.695991,
-        "y": 0.350871
+        "x": 0.38298,
+        "y": 0.392821
       },
       "grid": {
-        "col": 8,
+        "col": 6,
         "row": 6
       },
       "atlasIndex": 49,
@@ -3756,12 +3756,12 @@
         "metalAllocMb": 118.42
       },
       "umap": {
-        "x": 0.806135,
-        "y": 0.360942
+        "x": 0.337065,
+        "y": 0.434795
       },
       "grid": {
-        "col": 11,
-        "row": 6
+        "col": 5,
+        "row": 7
       },
       "atlasIndex": 50,
       "topSimilar": [
@@ -3830,12 +3830,12 @@
         "metalAllocMb": 152.05
       },
       "umap": {
-        "x": 0.778741,
-        "y": 0.288779
+        "x": 0.426732,
+        "y": 0.350895
       },
       "grid": {
-        "col": 10,
-        "row": 4
+        "col": 7,
+        "row": 5
       },
       "atlasIndex": 51,
       "topSimilar": [
@@ -3904,12 +3904,12 @@
         "metalAllocMb": 131.06
       },
       "umap": {
-        "x": 0.771675,
-        "y": 0.643017
+        "x": 0.422228,
+        "y": 0.478059
       },
       "grid": {
-        "col": 10,
-        "row": 13
+        "col": 8,
+        "row": 8
       },
       "atlasIndex": 52,
       "topSimilar": [
@@ -3978,12 +3978,12 @@
         "metalAllocMb": 137.89
       },
       "umap": {
-        "x": 0.866505,
-        "y": 0.713892
+        "x": 0.712294,
+        "y": 0.868768
       },
       "grid": {
-        "col": 14,
-        "row": 14
+        "col": 13,
+        "row": 16
       },
       "atlasIndex": 53,
       "topSimilar": [
@@ -4052,12 +4052,12 @@
         "metalAllocMb": 316.66
       },
       "umap": {
-        "x": 0.821484,
-        "y": 0.249581
+        "x": 0.168423,
+        "y": 0.321218
       },
       "grid": {
-        "col": 12,
-        "row": 4
+        "col": 1,
+        "row": 3
       },
       "atlasIndex": 54,
       "topSimilar": [
@@ -4126,12 +4126,12 @@
         "metalAllocMb": 140.28
       },
       "umap": {
-        "x": 0.851672,
-        "y": 0.32467
+        "x": 0.728199,
+        "y": 0.783136
       },
       "grid": {
-        "col": 13,
-        "row": 6
+        "col": 14,
+        "row": 14
       },
       "atlasIndex": 55,
       "topSimilar": [
@@ -4200,11 +4200,11 @@
         "metalAllocMb": 217.59
       },
       "umap": {
-        "x": 0.643771,
-        "y": 0.832112
+        "x": 0.873325,
+        "y": 0.97
       },
       "grid": {
-        "col": 5,
+        "col": 17,
         "row": 17
       },
       "atlasIndex": 56,
@@ -4274,12 +4274,12 @@
         "metalAllocMb": 250.95
       },
       "umap": {
-        "x": 0.884219,
-        "y": 0.795579
+        "x": 0.7012,
+        "y": 0.954541
       },
       "grid": {
-        "col": 15,
-        "row": 16
+        "col": 13,
+        "row": 17
       },
       "atlasIndex": 57,
       "topSimilar": [
@@ -4348,12 +4348,12 @@
         "metalAllocMb": 143.14
       },
       "umap": {
-        "x": 0.747777,
-        "y": 0.251585
+        "x": 0.612755,
+        "y": 0.210741
       },
       "grid": {
-        "col": 9,
-        "row": 4
+        "col": 10,
+        "row": 3
       },
       "atlasIndex": 58,
       "topSimilar": [
@@ -4422,12 +4422,12 @@
         "metalAllocMb": 203.33
       },
       "umap": {
-        "x": 0.766995,
-        "y": 0.361505
+        "x": 0.550201,
+        "y": 0.210599
       },
       "grid": {
-        "col": 10,
-        "row": 6
+        "col": 9,
+        "row": 3
       },
       "atlasIndex": 59,
       "topSimilar": [
@@ -4496,12 +4496,12 @@
         "metalAllocMb": 160.25
       },
       "umap": {
-        "x": 0.632442,
-        "y": 0.665016
+        "x": 0.58156,
+        "y": 0.037545
       },
       "grid": {
-        "col": 6,
-        "row": 13
+        "col": 9,
+        "row": 0
       },
       "atlasIndex": 60,
       "topSimilar": [
@@ -4570,12 +4570,12 @@
         "metalAllocMb": 192.83
       },
       "umap": {
-        "x": 0.499191,
-        "y": 0.420862
+        "x": 0.612949,
+        "y": 0.123979
       },
       "grid": {
-        "col": 3,
-        "row": 7
+        "col": 10,
+        "row": 1
       },
       "atlasIndex": 61,
       "topSimilar": [
@@ -4644,12 +4644,12 @@
         "metalAllocMb": 138.08
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.354067
+        "x": 0.676105,
+        "y": 0.790447
       },
       "grid": {
-        "col": 18,
-        "row": 6
+        "col": 13,
+        "row": 14
       },
       "atlasIndex": 62,
       "topSimilar": [
@@ -4718,12 +4718,12 @@
         "metalAllocMb": 202.75
       },
       "umap": {
-        "x": 0.84714,
-        "y": 0.597868
+        "x": 0.633285,
+        "y": 0.805461
       },
       "grid": {
-        "col": 13,
-        "row": 12
+        "col": 12,
+        "row": 15
       },
       "atlasIndex": 63,
       "topSimilar": [
@@ -4792,12 +4792,12 @@
         "metalAllocMb": 332.16
       },
       "umap": {
-        "x": 0.845895,
-        "y": 0.467693
+        "x": 0.625992,
+        "y": 0.759618
       },
       "grid": {
-        "col": 13,
-        "row": 9
+        "col": 12,
+        "row": 14
       },
       "atlasIndex": 64,
       "topSimilar": [
@@ -4866,12 +4866,12 @@
         "metalAllocMb": 126.3
       },
       "umap": {
-        "x": 0.694161,
-        "y": 0.503623
+        "x": 0.251221,
+        "y": 0.488883
       },
       "grid": {
-        "col": 8,
-        "row": 9
+        "col": 4,
+        "row": 8
       },
       "atlasIndex": 65,
       "topSimilar": [
@@ -4940,11 +4940,11 @@
         "metalAllocMb": 202.61
       },
       "umap": {
-        "x": 0.846904,
-        "y": 0.795031
+        "x": 0.712491,
+        "y": 0.911632
       },
       "grid": {
-        "col": 13,
+        "col": 14,
         "row": 16
       },
       "atlasIndex": 66,
@@ -5014,12 +5014,12 @@
         "metalAllocMb": 124.77
       },
       "umap": {
-        "x": 0.529533,
-        "y": 0.58336
+        "x": 0.712643,
+        "y": 0.032735
       },
       "grid": {
-        "col": 3,
-        "row": 12
+        "col": 13,
+        "row": 0
       },
       "atlasIndex": 67,
       "topSimilar": [
@@ -5088,12 +5088,12 @@
         "metalAllocMb": 146.33
       },
       "umap": {
-        "x": 0.602399,
-        "y": 0.665043
+        "x": 0.804685,
+        "y": 0.839367
       },
       "grid": {
-        "col": 5,
-        "row": 13
+        "col": 16,
+        "row": 15
       },
       "atlasIndex": 68,
       "topSimilar": [
@@ -5162,12 +5162,12 @@
         "metalAllocMb": 122.0
       },
       "umap": {
-        "x": 0.446825,
-        "y": 0.583012
+        "x": 0.905216,
+        "y": 0.798397
       },
       "grid": {
-        "col": 1,
-        "row": 12
+        "col": 18,
+        "row": 13
       },
       "atlasIndex": 69,
       "topSimilar": [
@@ -5236,11 +5236,11 @@
         "metalAllocMb": 176.73
       },
       "umap": {
-        "x": 0.687146,
-        "y": 0.749882
+        "x": 0.798354,
+        "y": 0.882294
       },
       "grid": {
-        "col": 7,
+        "col": 15,
         "row": 15
       },
       "atlasIndex": 70,
@@ -5310,12 +5310,12 @@
         "metalAllocMb": 135.89
       },
       "umap": {
-        "x": 0.526337,
-        "y": 0.705795
+        "x": 0.888961,
+        "y": 0.884228
       },
       "grid": {
-        "col": 3,
-        "row": 15
+        "col": 18,
+        "row": 16
       },
       "atlasIndex": 71,
       "topSimilar": [
@@ -5384,12 +5384,12 @@
         "metalAllocMb": 178.53
       },
       "umap": {
-        "x": 0.448739,
-        "y": 0.370803
+        "x": 0.800806,
+        "y": 0.115773
       },
       "grid": {
-        "col": 1,
-        "row": 6
+        "col": 15,
+        "row": 2
       },
       "atlasIndex": 72,
       "topSimilar": [
@@ -5458,12 +5458,12 @@
         "metalAllocMb": 127.66
       },
       "umap": {
-        "x": 0.490682,
-        "y": 0.541463
+        "x": 0.890476,
+        "y": 0.841323
       },
       "grid": {
-        "col": 2,
-        "row": 11
+        "col": 18,
+        "row": 14
       },
       "atlasIndex": 73,
       "topSimilar": [
@@ -5532,12 +5532,12 @@
         "metalAllocMb": 193.03
       },
       "umap": {
-        "x": 0.839159,
-        "y": 0.714339
+        "x": 0.413354,
+        "y": 0.562723
       },
       "grid": {
-        "col": 12,
-        "row": 14
+        "col": 8,
+        "row": 10
       },
       "atlasIndex": 74,
       "topSimilar": [
@@ -5606,12 +5606,12 @@
         "metalAllocMb": 151.81
       },
       "umap": {
-        "x": 0.680942,
-        "y": 0.465235
+        "x": 0.761831,
+        "y": 0.826009
       },
       "grid": {
-        "col": 7,
-        "row": 9
+        "col": 15,
+        "row": 14
       },
       "atlasIndex": 75,
       "topSimilar": [
@@ -5680,12 +5680,12 @@
         "metalAllocMb": 134.89
       },
       "umap": {
-        "x": 0.529219,
-        "y": 0.624267
+        "x": 0.847571,
+        "y": 0.839285
       },
       "grid": {
-        "col": 3,
-        "row": 13
+        "col": 17,
+        "row": 14
       },
       "atlasIndex": 76,
       "topSimilar": [
@@ -5754,11 +5754,11 @@
         "metalAllocMb": 158.42
       },
       "umap": {
-        "x": 0.646954,
-        "y": 0.748508
+        "x": 0.845088,
+        "y": 0.882295
       },
       "grid": {
-        "col": 6,
+        "col": 17,
         "row": 15
       },
       "atlasIndex": 77,
@@ -5828,11 +5828,11 @@
         "metalAllocMb": 321.69
       },
       "umap": {
-        "x": 0.810059,
-        "y": 0.508784
+        "x": 0.57892,
+        "y": 0.568572
       },
       "grid": {
-        "col": 12,
+        "col": 11,
         "row": 10
       },
       "atlasIndex": 78,
@@ -5902,12 +5902,12 @@
         "metalAllocMb": 147.38
       },
       "umap": {
-        "x": 0.882375,
-        "y": 0.675153
+        "x": 0.755421,
+        "y": 0.892027
       },
       "grid": {
-        "col": 14,
-        "row": 13
+        "col": 15,
+        "row": 16
       },
       "atlasIndex": 79,
       "topSimilar": [
@@ -5976,12 +5976,12 @@
         "metalAllocMb": 303.94
       },
       "umap": {
-        "x": 0.734701,
-        "y": 0.916221
+        "x": 0.873086,
+        "y": 0.927119
       },
       "grid": {
-        "col": 9,
-        "row": 17
+        "col": 17,
+        "row": 16
       },
       "atlasIndex": 80,
       "topSimilar": [
@@ -6050,12 +6050,12 @@
         "metalAllocMb": 156.86
       },
       "umap": {
-        "x": 0.810299,
-        "y": 0.569254
+        "x": 0.669363,
+        "y": 0.866902
       },
       "grid": {
-        "col": 11,
-        "row": 11
+        "col": 13,
+        "row": 15
       },
       "atlasIndex": 81,
       "topSimilar": [
@@ -6124,12 +6124,12 @@
         "metalAllocMb": 161.23
       },
       "umap": {
-        "x": 0.522665,
-        "y": 0.745804
+        "x": 0.933404,
+        "y": 0.855221
       },
       "grid": {
-        "col": 3,
-        "row": 16
+        "col": 18,
+        "row": 15
       },
       "atlasIndex": 82,
       "topSimilar": [
@@ -6198,11 +6198,11 @@
         "metalAllocMb": 138.95
       },
       "umap": {
-        "x": 0.446327,
-        "y": 0.625339
+        "x": 0.861929,
+        "y": 0.796329
       },
       "grid": {
-        "col": 1,
+        "col": 17,
         "row": 13
       },
       "atlasIndex": 83,
@@ -6272,12 +6272,12 @@
         "metalAllocMb": 175.05
       },
       "umap": {
-        "x": 0.693779,
-        "y": 0.674541
+        "x": 0.744286,
+        "y": 0.97
       },
       "grid": {
-        "col": 8,
-        "row": 14
+        "col": 14,
+        "row": 17
       },
       "atlasIndex": 84,
       "topSimilar": [
@@ -6346,12 +6346,12 @@
         "metalAllocMb": 122.72
       },
       "umap": {
-        "x": 0.530392,
-        "y": 0.542554
+        "x": 0.824934,
+        "y": 0.753392
       },
       "grid": {
-        "col": 3,
-        "row": 11
+        "col": 18,
+        "row": 12
       },
       "atlasIndex": 85,
       "topSimilar": [
@@ -6420,12 +6420,12 @@
         "metalAllocMb": 178.3
       },
       "umap": {
-        "x": 0.496677,
-        "y": 0.460166
+        "x": 0.771125,
+        "y": 0.753185
       },
       "grid": {
-        "col": 2,
-        "row": 9
+        "col": 16,
+        "row": 13
       },
       "atlasIndex": 86,
       "topSimilar": [
@@ -6494,12 +6494,12 @@
         "metalAllocMb": 295.25
       },
       "umap": {
-        "x": 0.549805,
-        "y": 0.383956
+        "x": 0.790011,
+        "y": 0.710251
       },
       "grid": {
-        "col": 4,
-        "row": 6
+        "col": 17,
+        "row": 12
       },
       "atlasIndex": 87,
       "topSimilar": [
@@ -6568,12 +6568,12 @@
         "metalAllocMb": 134.88
       },
       "umap": {
-        "x": 0.883542,
-        "y": 0.486889
+        "x": 0.718951,
+        "y": 0.825964
       },
       "grid": {
-        "col": 15,
-        "row": 9
+        "col": 14,
+        "row": 15
       },
       "atlasIndex": 88,
       "topSimilar": [
@@ -6642,11 +6642,11 @@
         "metalAllocMb": 305.33
       },
       "umap": {
-        "x": 0.842867,
-        "y": 0.835964
+        "x": 0.787222,
+        "y": 0.934964
       },
       "grid": {
-        "col": 13,
+        "col": 15,
         "row": 17
       },
       "atlasIndex": 89,
@@ -6716,12 +6716,12 @@
         "metalAllocMb": 149.55
       },
       "umap": {
-        "x": 0.919466,
-        "y": 0.677702
+        "x": 0.669363,
+        "y": 0.910306
       },
       "grid": {
-        "col": 15,
-        "row": 14
+        "col": 12,
+        "row": 17
       },
       "atlasIndex": 90,
       "topSimilar": [
@@ -6790,12 +6790,12 @@
         "metalAllocMb": 158.25
       },
       "umap": {
-        "x": 0.920392,
-        "y": 0.527459
+        "x": 0.157484,
+        "y": 0.785203
       },
       "grid": {
-        "col": 16,
-        "row": 10
+        "col": 2,
+        "row": 14
       },
       "atlasIndex": 91,
       "topSimilar": [
@@ -6864,12 +6864,12 @@
         "metalAllocMb": 139.12
       },
       "umap": {
-        "x": 0.656022,
-        "y": 0.38783
+        "x": 0.612936,
+        "y": 0.166905
       },
       "grid": {
-        "col": 7,
-        "row": 7
+        "col": 10,
+        "row": 2
       },
       "atlasIndex": 92,
       "topSimilar": [
@@ -6938,12 +6938,12 @@
         "metalAllocMb": 120.48
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.687272
+        "x": 0.068071,
+        "y": 0.72483
       },
       "grid": {
-        "col": 18,
-        "row": 14
+        "col": 0,
+        "row": 12
       },
       "atlasIndex": 93,
       "topSimilar": [
@@ -7012,12 +7012,12 @@
         "metalAllocMb": 133.3
       },
       "umap": {
-        "x": 0.56733,
-        "y": 0.706082
+        "x": 0.813511,
+        "y": 0.796348
       },
       "grid": {
-        "col": 4,
-        "row": 15
+        "col": 16,
+        "row": 14
       },
       "atlasIndex": 94,
       "topSimilar": [
@@ -7086,12 +7086,12 @@
         "metalAllocMb": 257.5
       },
       "umap": {
-        "x": 0.847248,
-        "y": 0.675204
+        "x": 0.157265,
+        "y": 0.742652
       },
       "grid": {
-        "col": 13,
-        "row": 14
+        "col": 2,
+        "row": 13
       },
       "atlasIndex": 95,
       "topSimilar": [
@@ -7160,12 +7160,12 @@
         "metalAllocMb": 160.45
       },
       "umap": {
-        "x": 0.771719,
-        "y": 0.54065
+        "x": 0.285481,
+        "y": 0.775669
       },
       "grid": {
-        "col": 10,
-        "row": 11
+        "col": 5,
+        "row": 14
       },
       "atlasIndex": 96,
       "topSimilar": [
@@ -7234,12 +7234,12 @@
         "metalAllocMb": 239.97
       },
       "umap": {
-        "x": 0.847137,
-        "y": 0.636538
+        "x": 0.285344,
+        "y": 0.6476
       },
       "grid": {
-        "col": 13,
-        "row": 13
+        "col": 5,
+        "row": 11
       },
       "atlasIndex": 97,
       "topSimilar": [
@@ -7308,12 +7308,12 @@
         "metalAllocMb": 236.12
       },
       "umap": {
-        "x": 0.806209,
-        "y": 0.394777
+        "x": 0.28763,
+        "y": 0.562926
       },
       "grid": {
-        "col": 11,
-        "row": 7
+        "col": 5,
+        "row": 10
       },
       "atlasIndex": 98,
       "topSimilar": [
@@ -7382,12 +7382,12 @@
         "metalAllocMb": 285.02
       },
       "umap": {
-        "x": 0.735888,
-        "y": 0.465801
+        "x": 0.32813,
+        "y": 0.64765
       },
       "grid": {
-        "col": 10,
-        "row": 9
+        "col": 6,
+        "row": 11
       },
       "atlasIndex": 99,
       "topSimilar": [
@@ -7456,12 +7456,12 @@
         "metalAllocMb": 212.42
       },
       "umap": {
-        "x": 0.863077,
-        "y": 0.362205
+        "x": 0.329572,
+        "y": 0.562587
       },
       "grid": {
-        "col": 14,
-        "row": 6
+        "col": 6,
+        "row": 10
       },
       "atlasIndex": 100,
       "topSimilar": [
@@ -7530,12 +7530,12 @@
         "metalAllocMb": 155.27
       },
       "umap": {
-        "x": 0.920521,
-        "y": 0.646057
+        "x": 0.208574,
+        "y": 0.449069
       },
       "grid": {
-        "col": 16,
-        "row": 13
+        "col": 2,
+        "row": 7
       },
       "atlasIndex": 101,
       "topSimilar": [
@@ -7604,11 +7604,11 @@
         "metalAllocMb": 112.09
       },
       "umap": {
-        "x": 0.87479,
-        "y": 0.8781
+        "x": 0.270069,
+        "y": 0.913169
       },
       "grid": {
-        "col": 14,
+        "col": 5,
         "row": 17
       },
       "atlasIndex": 102,
@@ -7678,12 +7678,12 @@
         "metalAllocMb": 119.17
       },
       "umap": {
-        "x": 0.921711,
-        "y": 0.311217
+        "x": 0.370243,
+        "y": 0.605113
       },
       "grid": {
-        "col": 16,
-        "row": 5
+        "col": 7,
+        "row": 11
       },
       "atlasIndex": 103,
       "topSimilar": [
@@ -7752,11 +7752,11 @@
         "metalAllocMb": 267.72
       },
       "umap": {
-        "x": 0.884351,
-        "y": 0.636107
+        "x": 0.285187,
+        "y": 0.732938
       },
       "grid": {
-        "col": 15,
+        "col": 5,
         "row": 13
       },
       "atlasIndex": 104,
@@ -7826,12 +7826,12 @@
         "metalAllocMb": 161.56
       },
       "umap": {
-        "x": 0.809259,
-        "y": 0.63811
+        "x": 0.327984,
+        "y": 0.775622
       },
       "grid": {
-        "col": 11,
-        "row": 13
+        "col": 6,
+        "row": 14
       },
       "atlasIndex": 105,
       "topSimilar": [
@@ -7900,12 +7900,12 @@
         "metalAllocMb": 107.14
       },
       "umap": {
-        "x": 0.920418,
-        "y": 0.33234
+        "x": 0.117459,
+        "y": 0.531021
       },
       "grid": {
-        "col": 15,
-        "row": 6
+        "col": 1,
+        "row": 9
       },
       "atlasIndex": 106,
       "topSimilar": [
@@ -7974,12 +7974,12 @@
         "metalAllocMb": 137.34
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.116993
+        "x": 0.16636,
+        "y": 0.278446
       },
       "grid": {
-        "col": 17,
-        "row": 1
+        "col": 1,
+        "row": 2
       },
       "atlasIndex": 107,
       "topSimilar": [
@@ -8048,12 +8048,12 @@
         "metalAllocMb": 115.88
       },
       "umap": {
-        "x": 0.80964,
-        "y": 0.602198
+        "x": 0.2426,
+        "y": 0.699709
       },
       "grid": {
-        "col": 12,
-        "row": 12
+        "col": 4,
+        "row": 13
       },
       "atlasIndex": 108,
       "topSimilar": [
@@ -8122,12 +8122,12 @@
         "metalAllocMb": 137.3
       },
       "umap": {
-        "x": 0.88431,
-        "y": 0.754585
+        "x": 0.242692,
+        "y": 0.742176
       },
       "grid": {
-        "col": 14,
-        "row": 15
+        "col": 4,
+        "row": 14
       },
       "atlasIndex": 109,
       "topSimilar": [
@@ -8196,12 +8196,12 @@
         "metalAllocMb": 95.88
       },
       "umap": {
-        "x": 0.882906,
-        "y": 0.520833
+        "x": 0.285257,
+        "y": 0.690184
       },
       "grid": {
-        "col": 14,
-        "row": 10
+        "col": 5,
+        "row": 12
       },
       "atlasIndex": 110,
       "topSimilar": [
@@ -8270,12 +8270,12 @@
         "metalAllocMb": 107.84
       },
       "umap": {
-        "x": 0.666662,
-        "y": 0.309763
+        "x": 0.550134,
+        "y": 0.254814
       },
       "grid": {
-        "col": 6,
-        "row": 5
+        "col": 10,
+        "row": 4
       },
       "atlasIndex": 111,
       "topSimilar": [
@@ -8344,12 +8344,12 @@
         "metalAllocMb": 329.88
       },
       "umap": {
-        "x": 0.638571,
-        "y": 0.504788
+        "x": 0.599191,
+        "y": 0.382534
       },
       "grid": {
-        "col": 6,
-        "row": 10
+        "col": 11,
+        "row": 6
       },
       "atlasIndex": 112,
       "topSimilar": [
@@ -8418,11 +8418,11 @@
         "metalAllocMb": 120.89
       },
       "umap": {
-        "x": 0.789687,
-        "y": 0.216089
+        "x": 0.297638,
+        "y": 0.30636
       },
       "grid": {
-        "col": 10,
+        "col": 4,
         "row": 3
       },
       "atlasIndex": 113,
@@ -8492,12 +8492,12 @@
         "metalAllocMb": 257.86
       },
       "umap": {
-        "x": 0.771974,
-        "y": 0.573435
+        "x": 0.370175,
+        "y": 0.732888
       },
       "grid": {
-        "col": 11,
-        "row": 12
+        "col": 7,
+        "row": 13
       },
       "atlasIndex": 114,
       "topSimilar": [
@@ -8566,12 +8566,12 @@
         "metalAllocMb": 205.64
       },
       "umap": {
-        "x": 0.918959,
-        "y": 0.219562
+        "x": 0.123231,
+        "y": 0.390907
       },
       "grid": {
-        "col": 16,
-        "row": 3
+        "col": 1,
+        "row": 5
       },
       "atlasIndex": 115,
       "topSimilar": [
@@ -8640,12 +8640,12 @@
         "metalAllocMb": 205.78
       },
       "umap": {
-        "x": 0.66723,
-        "y": 0.045964
+        "x": 0.779967,
+        "y": 0.373123
       },
       "grid": {
-        "col": 5,
-        "row": 0
+        "col": 15,
+        "row": 8
       },
       "atlasIndex": 116,
       "topSimilar": [
@@ -8714,12 +8714,12 @@
         "metalAllocMb": 140.66
       },
       "umap": {
-        "x": 0.786348,
-        "y": 0.251715
+        "x": 0.827352,
+        "y": 0.288199
       },
       "grid": {
-        "col": 11,
-        "row": 4
+        "col": 15,
+        "row": 6
       },
       "atlasIndex": 117,
       "topSimilar": [
@@ -8788,12 +8788,12 @@
         "metalAllocMb": 228.56
       },
       "umap": {
-        "x": 0.376182,
-        "y": 0.455666
+        "x": 0.886667,
+        "y": 0.121377
       },
       "grid": {
-        "col": 0,
-        "row": 8
+        "col": 17,
+        "row": 1
       },
       "atlasIndex": 118,
       "topSimilar": [
@@ -8862,12 +8862,12 @@
         "metalAllocMb": 149.28
       },
       "umap": {
-        "x": 0.633636,
-        "y": 0.584706
+        "x": 0.455662,
+        "y": 0.562925
       },
       "grid": {
-        "col": 6,
-        "row": 12
+        "col": 9,
+        "row": 10
       },
       "atlasIndex": 119,
       "topSimilar": [
@@ -8936,11 +8936,11 @@
         "metalAllocMb": 151.92
       },
       "umap": {
-        "x": 0.53281,
-        "y": 0.502179
+        "x": 0.82675,
+        "y": 0.57055
       },
       "grid": {
-        "col": 3,
+        "col": 17,
         "row": 10
       },
       "atlasIndex": 120,
@@ -9010,12 +9010,12 @@
         "metalAllocMb": 86.36
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.476811
+        "x": 0.140028,
+        "y": 0.657895
       },
       "grid": {
-        "col": 17,
-        "row": 9
+        "col": 1,
+        "row": 11
       },
       "atlasIndex": 121,
       "topSimilar": [
@@ -9084,12 +9084,12 @@
         "metalAllocMb": 110.03
       },
       "umap": {
-        "x": 0.420149,
-        "y": 0.413311
+        "x": 0.843733,
+        "y": 0.116454
       },
       "grid": {
-        "col": 1,
-        "row": 7
+        "col": 16,
+        "row": 2
       },
       "atlasIndex": 122,
       "topSimilar": [
@@ -9158,12 +9158,12 @@
         "metalAllocMb": 161.95
       },
       "umap": {
-        "x": 0.550954,
-        "y": 0.34461
+        "x": 0.556232,
+        "y": 0.34063
       },
       "grid": {
-        "col": 3,
-        "row": 5
+        "col": 10,
+        "row": 6
       },
       "atlasIndex": 123,
       "topSimilar": [
@@ -9232,12 +9232,12 @@
         "metalAllocMb": 151.92
       },
       "umap": {
-        "x": 0.571195,
-        "y": 0.624311
+        "x": 0.793518,
+        "y": 0.613815
       },
       "grid": {
-        "col": 4,
-        "row": 13
+        "col": 17,
+        "row": 11
       },
       "atlasIndex": 124,
       "topSimilar": [
@@ -9306,12 +9306,12 @@
         "metalAllocMb": 114.14
       },
       "umap": {
-        "x": 0.836383,
-        "y": 0.04
+        "x": 0.254778,
+        "y": 0.263301
       },
       "grid": {
-        "col": 12,
-        "row": 0
+        "col": 3,
+        "row": 2
       },
       "atlasIndex": 125,
       "topSimilar": [
@@ -9380,11 +9380,11 @@
         "metalAllocMb": 151.28
       },
       "umap": {
-        "x": 0.725047,
-        "y": 0.503141
+        "x": 0.336689,
+        "y": 0.519965
       },
       "grid": {
-        "col": 9,
+        "col": 6,
         "row": 9
       },
       "atlasIndex": 126,
@@ -9454,12 +9454,12 @@
         "metalAllocMb": 259.25
       },
       "umap": {
-        "x": 0.726969,
-        "y": 0.792159
+        "x": 0.540926,
+        "y": 0.654134
       },
       "grid": {
-        "col": 9,
-        "row": 16
+        "col": 11,
+        "row": 12
       },
       "atlasIndex": 127,
       "topSimilar": [
@@ -9528,11 +9528,11 @@
         "metalAllocMb": 232.28
       },
       "umap": {
-        "x": 0.917412,
-        "y": 0.879164
+        "x": 0.244545,
+        "y": 0.870299
       },
       "grid": {
-        "col": 15,
+        "col": 4,
         "row": 17
       },
       "atlasIndex": 128,
@@ -9602,11 +9602,11 @@
         "metalAllocMb": 306.2
       },
       "umap": {
-        "x": 0.727564,
-        "y": 0.752664
+        "x": 0.540259,
+        "y": 0.79817
       },
       "grid": {
-        "col": 8,
+        "col": 10,
         "row": 15
       },
       "atlasIndex": 129,
@@ -9676,12 +9676,12 @@
         "metalAllocMb": 150.98
       },
       "umap": {
-        "x": 0.920121,
-        "y": 0.470998
+        "x": 0.412708,
+        "y": 0.690219
       },
       "grid": {
-        "col": 16,
-        "row": 9
+        "col": 8,
+        "row": 13
       },
       "atlasIndex": 130,
       "topSimilar": [
@@ -9750,12 +9750,12 @@
         "metalAllocMb": 109.58
       },
       "umap": {
-        "x": 0.882234,
-        "y": 0.456959
+        "x": 0.242629,
+        "y": 0.657532
       },
       "grid": {
-        "col": 14,
-        "row": 9
+        "col": 4,
+        "row": 12
       },
       "atlasIndex": 131,
       "topSimilar": [
@@ -9824,11 +9824,11 @@
         "metalAllocMb": 124.66
       },
       "umap": {
-        "x": 0.796169,
-        "y": 0.156865
+        "x": 0.384103,
+        "y": 0.222447
       },
       "grid": {
-        "col": 11,
+        "col": 6,
         "row": 2
       },
       "atlasIndex": 132,
@@ -9898,12 +9898,12 @@
         "metalAllocMb": 177.14
       },
       "umap": {
-        "x": 0.56565,
-        "y": 0.746688
+        "x": 0.664933,
+        "y": 0.673819
       },
       "grid": {
-        "col": 4,
-        "row": 16
+        "col": 13,
+        "row": 12
       },
       "atlasIndex": 133,
       "topSimilar": [
@@ -9972,12 +9972,12 @@
         "metalAllocMb": 158.92
       },
       "umap": {
-        "x": 0.685097,
-        "y": 0.832631
+        "x": 0.750731,
+        "y": 0.656762
       },
       "grid": {
-        "col": 6,
-        "row": 17
+        "col": 16,
+        "row": 12
       },
       "atlasIndex": 134,
       "topSimilar": [
@@ -10046,12 +10046,12 @@
         "metalAllocMb": 136.72
       },
       "umap": {
-        "x": 0.770154,
-        "y": 0.679402
+        "x": 0.412761,
+        "y": 0.775681
       },
       "grid": {
-        "col": 10,
-        "row": 14
+        "col": 7,
+        "row": 15
       },
       "atlasIndex": 135,
       "topSimilar": [
@@ -10120,11 +10120,11 @@
         "metalAllocMb": 125.23
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.805595
+        "x": 0.201726,
+        "y": 0.870469
       },
       "grid": {
-        "col": 18,
+        "col": 3,
         "row": 16
       },
       "atlasIndex": 136,
@@ -10194,12 +10194,12 @@
         "metalAllocMb": 573.97
       },
       "umap": {
-        "x": 0.510105,
-        "y": 0.272536
+        "x": 0.698799,
+        "y": 0.118597
       },
       "grid": {
-        "col": 2,
-        "row": 3
+        "col": 12,
+        "row": 1
       },
       "atlasIndex": 137,
       "topSimilar": [
@@ -10268,12 +10268,12 @@
         "metalAllocMb": 101.34
       },
       "umap": {
-        "x": 0.608423,
-        "y": 0.706467
+        "x": 0.621806,
+        "y": 0.56865
       },
       "grid": {
-        "col": 5,
-        "row": 14
+        "col": 12,
+        "row": 10
       },
       "atlasIndex": 138,
       "topSimilar": [
@@ -10342,12 +10342,12 @@
         "metalAllocMb": 122.66
       },
       "umap": {
-        "x": 0.48789,
-        "y": 0.624924
+        "x": 0.580945,
+        "y": 0.611302
       },
       "grid": {
-        "col": 2,
-        "row": 13
+        "col": 12,
+        "row": 11
       },
       "atlasIndex": 139,
       "topSimilar": [
@@ -10416,12 +10416,12 @@
         "metalAllocMb": 160.89
       },
       "umap": {
-        "x": 0.567823,
-        "y": 0.664644
+        "x": 0.622105,
+        "y": 0.673805
       },
       "grid": {
-        "col": 4,
-        "row": 14
+        "col": 12,
+        "row": 12
       },
       "atlasIndex": 140,
       "topSimilar": [
@@ -10490,12 +10490,12 @@
         "metalAllocMb": 229.92
       },
       "umap": {
-        "x": 0.686087,
-        "y": 0.790813
+        "x": 0.579402,
+        "y": 0.696989
       },
       "grid": {
-        "col": 7,
-        "row": 16
+        "col": 12,
+        "row": 13
       },
       "atlasIndex": 141,
       "topSimilar": [
@@ -10564,12 +10564,12 @@
         "metalAllocMb": 103.2
       },
       "umap": {
-        "x": 0.648739,
-        "y": 0.707253
+        "x": 0.415578,
+        "y": 0.861351
       },
       "grid": {
-        "col": 6,
-        "row": 14
+        "col": 7,
+        "row": 17
       },
       "atlasIndex": 142,
       "topSimilar": [
@@ -10638,12 +10638,12 @@
         "metalAllocMb": 226.55
       },
       "umap": {
-        "x": 0.888509,
-        "y": 0.285192
+        "x": 0.117939,
+        "y": 0.488156
       },
       "grid": {
-        "col": 15,
-        "row": 5
+        "col": 1,
+        "row": 8
       },
       "atlasIndex": 143,
       "topSimilar": [
@@ -10712,12 +10712,12 @@
         "metalAllocMb": 258.19
       },
       "umap": {
-        "x": 0.835787,
-        "y": 0.207222
+        "x": 0.202643,
+        "y": 0.532259
       },
       "grid": {
-        "col": 12,
-        "row": 3
+        "col": 3,
+        "row": 9
       },
       "atlasIndex": 144,
       "topSimilar": [
@@ -10786,12 +10786,12 @@
         "metalAllocMb": 122.39
       },
       "umap": {
-        "x": 0.795669,
-        "y": 0.095757
+        "x": 0.73703,
+        "y": 0.415604
       },
       "grid": {
-        "col": 11,
-        "row": 1
+        "col": 14,
+        "row": 8
       },
       "atlasIndex": 145,
       "topSimilar": [
@@ -10860,12 +10860,12 @@
         "metalAllocMb": 169.33
       },
       "umap": {
-        "x": 0.753747,
-        "y": 0.105424
+        "x": 0.693953,
+        "y": 0.397347
       },
       "grid": {
-        "col": 9,
-        "row": 1
+        "col": 13,
+        "row": 7
       },
       "atlasIndex": 146,
       "topSimilar": [
@@ -10934,11 +10934,11 @@
         "metalAllocMb": 225.44
       },
       "umap": {
-        "x": 0.55046,
-        "y": 0.268412
+        "x": 0.827564,
+        "y": 0.159388
       },
       "grid": {
-        "col": 3,
+        "col": 16,
         "row": 3
       },
       "atlasIndex": 147,
@@ -11008,12 +11008,12 @@
         "metalAllocMb": 719.72
       },
       "umap": {
-        "x": 0.488342,
-        "y": 0.582941
+        "x": 0.655871,
+        "y": 0.122692
       },
       "grid": {
-        "col": 2,
-        "row": 12
+        "col": 11,
+        "row": 2
       },
       "atlasIndex": 148,
       "topSimilar": [
@@ -11082,12 +11082,12 @@
         "metalAllocMb": 115.58
       },
       "umap": {
-        "x": 0.920809,
-        "y": 0.558746
+        "x": 0.244203,
+        "y": 0.827511
       },
       "grid": {
-        "col": 16,
-        "row": 11
+        "col": 4,
+        "row": 16
       },
       "atlasIndex": 149,
       "topSimilar": [
@@ -11156,12 +11156,12 @@
         "metalAllocMb": 103.69
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.664285
+        "x": 0.158877,
+        "y": 0.870507
       },
       "grid": {
-        "col": 17,
-        "row": 14
+        "col": 2,
+        "row": 16
       },
       "atlasIndex": 150,
       "topSimilar": [
@@ -11230,12 +11230,12 @@
         "metalAllocMb": 119.11
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.620792
+        "x": 0.201379,
+        "y": 0.827649
       },
       "grid": {
-        "col": 17,
-        "row": 13
+        "col": 3,
+        "row": 15
       },
       "atlasIndex": 151,
       "topSimilar": [
@@ -11304,12 +11304,12 @@
         "metalAllocMb": 83.53
       },
       "umap": {
-        "x": 0.920571,
-        "y": 0.618674
+        "x": 0.626428,
+        "y": 0.876084
       },
       "grid": {
-        "col": 16,
-        "row": 12
+        "col": 12,
+        "row": 16
       },
       "atlasIndex": 152,
       "topSimilar": [
@@ -11378,12 +11378,12 @@
         "metalAllocMb": 107.16
       },
       "umap": {
-        "x": 0.707185,
-        "y": 0.278388
+        "x": 0.736854,
+        "y": 0.329839
       },
       "grid": {
-        "col": 7,
-        "row": 4
+        "col": 14,
+        "row": 6
       },
       "atlasIndex": 153,
       "topSimilar": [
@@ -11452,11 +11452,11 @@
         "metalAllocMb": 234.22
       },
       "umap": {
-        "x": 0.672648,
-        "y": 0.199078
+        "x": 0.741705,
+        "y": 0.201379
       },
       "grid": {
-        "col": 7,
+        "col": 13,
         "row": 3
       },
       "atlasIndex": 154,
@@ -11526,12 +11526,12 @@
         "metalAllocMb": 529.97
       },
       "umap": {
-        "x": 0.671751,
-        "y": 0.124983
+        "x": 0.82756,
+        "y": 0.202328
       },
       "grid": {
-        "col": 6,
-        "row": 1
+        "col": 16,
+        "row": 4
       },
       "atlasIndex": 155,
       "topSimilar": [
@@ -11600,11 +11600,11 @@
         "metalAllocMb": 180.89
       },
       "umap": {
-        "x": 0.767954,
-        "y": 0.794101
+        "x": 0.372687,
+        "y": 0.818433
       },
       "grid": {
-        "col": 10,
+        "col": 7,
         "row": 16
       },
       "atlasIndex": 156,
@@ -11674,12 +11674,12 @@
         "metalAllocMb": 411.08
       },
       "umap": {
-        "x": 0.570664,
-        "y": 0.543747
+        "x": 0.612947,
+        "y": 0.080476
       },
       "grid": {
-        "col": 4,
-        "row": 11
+        "col": 10,
+        "row": 0
       },
       "atlasIndex": 157,
       "topSimilar": [
@@ -11748,12 +11748,12 @@
         "metalAllocMb": 279.33
       },
       "umap": {
-        "x": 0.796505,
-        "y": 0.125112
+        "x": 0.741696,
+        "y": 0.244189
       },
       "grid": {
-        "col": 12,
-        "row": 1
+        "col": 14,
+        "row": 4
       },
       "atlasIndex": 158,
       "topSimilar": [
@@ -11822,12 +11822,12 @@
         "metalAllocMb": 156.69
       },
       "umap": {
-        "x": 0.56968,
-        "y": 0.583669
+        "x": 0.570017,
+        "y": 0.081629
       },
       "grid": {
-        "col": 4,
-        "row": 12
+        "col": 8,
+        "row": 0
       },
       "atlasIndex": 159,
       "topSimilar": [
@@ -11896,12 +11896,12 @@
         "metalAllocMb": 122.58
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.517019
+        "x": 0.245439,
+        "y": 0.531315
       },
       "grid": {
-        "col": 18,
-        "row": 10
+        "col": 4,
+        "row": 9
       },
       "atlasIndex": 160,
       "topSimilar": [
@@ -11970,12 +11970,12 @@
         "metalAllocMb": 99.34
       },
       "umap": {
-        "x": 0.918554,
-        "y": 0.161248
+        "x": 0.252698,
+        "y": 0.391904
       },
       "grid": {
-        "col": 15,
-        "row": 2
+        "col": 4,
+        "row": 6
       },
       "atlasIndex": 161,
       "topSimilar": [
@@ -12044,12 +12044,12 @@
         "metalAllocMb": 99.34
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.396272
+        "x": 0.208779,
+        "y": 0.407543
       },
       "grid": {
-        "col": 17,
-        "row": 7
+        "col": 3,
+        "row": 6
       },
       "atlasIndex": 162,
       "topSimilar": [
@@ -12118,12 +12118,12 @@
         "metalAllocMb": 141.78
       },
       "umap": {
-        "x": 0.652109,
-        "y": 0.543657
+        "x": 0.498356,
+        "y": 0.525733
       },
       "grid": {
-        "col": 6,
-        "row": 11
+        "col": 9,
+        "row": 9
       },
       "atlasIndex": 163,
       "topSimilar": [
@@ -12192,12 +12192,12 @@
         "metalAllocMb": 147.14
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.163758
+        "x": 0.075195,
+        "y": 0.488185
       },
       "grid": {
-        "col": 17,
-        "row": 2
+        "col": 0,
+        "row": 8
       },
       "atlasIndex": 164,
       "topSimilar": [
@@ -12266,12 +12266,12 @@
         "metalAllocMb": 147.14
       },
       "umap": {
-        "x": 0.918305,
-        "y": 0.128187
+        "x": 0.074669,
+        "y": 0.542671
       },
       "grid": {
-        "col": 15,
-        "row": 1
+        "col": 0,
+        "row": 9
       },
       "atlasIndex": 165,
       "topSimilar": [
@@ -12340,12 +12340,12 @@
         "metalAllocMb": 104.97
       },
       "umap": {
-        "x": 0.64522,
-        "y": 0.790117
+        "x": 0.707874,
+        "y": 0.654907
       },
       "grid": {
-        "col": 6,
-        "row": 16
+        "col": 15,
+        "row": 12
       },
       "atlasIndex": 166,
       "topSimilar": [
@@ -12414,12 +12414,12 @@
         "metalAllocMb": 300.38
       },
       "umap": {
-        "x": 0.589863,
-        "y": 0.346864
+        "x": 0.455138,
+        "y": 0.7757
       },
       "grid": {
-        "col": 5,
-        "row": 6
+        "col": 8,
+        "row": 15
       },
       "atlasIndex": 167,
       "topSimilar": [
@@ -12488,11 +12488,11 @@
         "metalAllocMb": 238.45
       },
       "umap": {
-        "x": 0.607711,
-        "y": 0.504775
+        "x": 0.716748,
+        "y": 0.525809
       },
       "grid": {
-        "col": 5,
+        "col": 14,
         "row": 9
       },
       "atlasIndex": 168,
@@ -12562,12 +12562,12 @@
         "metalAllocMb": 238.45
       },
       "umap": {
-        "x": 0.604376,
-        "y": 0.584021
+        "x": 0.759684,
+        "y": 0.568219
       },
       "grid": {
-        "col": 5,
-        "row": 11
+        "col": 15,
+        "row": 10
       },
       "atlasIndex": 169,
       "topSimilar": [
@@ -12636,12 +12636,12 @@
         "metalAllocMb": 215.72
       },
       "umap": {
-        "x": 0.771871,
-        "y": 0.466969
+        "x": 0.465047,
+        "y": 0.440667
       },
       "grid": {
-        "col": 11,
-        "row": 9
+        "col": 8,
+        "row": 7
       },
       "atlasIndex": 170,
       "topSimilar": [
@@ -12710,12 +12710,12 @@
         "metalAllocMb": 240.7
       },
       "umap": {
-        "x": 0.8642,
-        "y": 0.284669
+        "x": 0.607876,
+        "y": 0.333488
       },
       "grid": {
-        "col": 13,
-        "row": 4
+        "col": 11,
+        "row": 5
       },
       "atlasIndex": 171,
       "topSimilar": [
@@ -12784,12 +12784,12 @@
         "metalAllocMb": 95.56
       },
       "umap": {
-        "x": 0.591142,
-        "y": 0.306976
+        "x": 0.713429,
+        "y": 0.075668
       },
       "grid": {
-        "col": 4,
-        "row": 5
+        "col": 13,
+        "row": 1
       },
       "atlasIndex": 172,
       "topSimilar": [
@@ -12858,12 +12858,12 @@
         "metalAllocMb": 136.88
       },
       "umap": {
-        "x": 0.535864,
-        "y": 0.46248
+        "x": 0.669708,
+        "y": 0.036824
       },
       "grid": {
-        "col": 3,
-        "row": 9
+        "col": 12,
+        "row": 0
       },
       "atlasIndex": 173,
       "topSimilar": [
@@ -12932,11 +12932,11 @@
         "metalAllocMb": 131.72
       },
       "umap": {
-        "x": 0.848108,
-        "y": 0.753676
+        "x": 0.32979,
+        "y": 0.818376
       },
       "grid": {
-        "col": 13,
+        "col": 6,
         "row": 15
       },
       "atlasIndex": 174,
@@ -13006,12 +13006,12 @@
         "metalAllocMb": 128.08
       },
       "umap": {
-        "x": 0.794628,
-        "y": 0.04
+        "x": 0.29828,
+        "y": 0.220621
       },
       "grid": {
-        "col": 10,
-        "row": 0
+        "col": 4,
+        "row": 1
       },
       "atlasIndex": 175,
       "topSimilar": [
@@ -13080,12 +13080,12 @@
         "metalAllocMb": 188.08
       },
       "umap": {
-        "x": 0.79509,
-        "y": 0.067718
+        "x": 0.341202,
+        "y": 0.221183
       },
       "grid": {
-        "col": 11,
-        "row": 0
+        "col": 5,
+        "row": 1
       },
       "atlasIndex": 176,
       "topSimilar": [
@@ -13154,12 +13154,12 @@
         "metalAllocMb": 94.56
       },
       "umap": {
-        "x": 0.04,
-        "y": 0.591593
+        "x": 0.504957,
+        "y": 0.861153
       },
       "grid": {
-        "col": 0,
-        "row": 10
+        "col": 9,
+        "row": 16
       },
       "atlasIndex": 177,
       "topSimilar": [
@@ -13228,12 +13228,12 @@
         "metalAllocMb": 97.64
       },
       "umap": {
-        "x": 0.04,
-        "y": 0.677468
+        "x": 0.501617,
+        "y": 0.90397
       },
       "grid": {
-        "col": 0,
-        "row": 13
+        "col": 10,
+        "row": 17
       },
       "atlasIndex": 178,
       "topSimilar": [
@@ -13302,12 +13302,12 @@
         "metalAllocMb": 99.95
       },
       "umap": {
-        "x": 0.082938,
-        "y": 0.670592
+        "x": 0.547711,
+        "y": 0.859637
       },
       "grid": {
-        "col": 0,
-        "row": 12
+        "col": 10,
+        "row": 16
       },
       "atlasIndex": 179,
       "topSimilar": [
@@ -13376,12 +13376,12 @@
         "metalAllocMb": 99.91
       },
       "umap": {
-        "x": 0.139029,
-        "y": 0.74802
+        "x": 0.54788,
+        "y": 0.902533
       },
       "grid": {
-        "col": 1,
-        "row": 14
+        "col": 11,
+        "row": 17
       },
       "atlasIndex": 180,
       "topSimilar": [
@@ -13450,12 +13450,12 @@
         "metalAllocMb": 99.91
       },
       "umap": {
-        "x": 0.04,
-        "y": 0.634531
+        "x": 0.458683,
+        "y": 0.890335
       },
       "grid": {
-        "col": 0,
-        "row": 11
+        "col": 9,
+        "row": 17
       },
       "atlasIndex": 181,
       "topSimilar": [
@@ -13524,12 +13524,12 @@
         "metalAllocMb": 99.91
       },
       "umap": {
-        "x": 0.096091,
-        "y": 0.71353
+        "x": 0.453075,
+        "y": 0.933306
       },
       "grid": {
-        "col": 0,
-        "row": 14
+        "col": 8,
+        "row": 17
       },
       "atlasIndex": 182,
       "topSimilar": [
@@ -13598,12 +13598,12 @@
         "metalAllocMb": 96.48
       },
       "umap": {
-        "x": 0.713611,
-        "y": 0.147313
+        "x": 0.564945,
+        "y": 0.297712
       },
       "grid": {
-        "col": 8,
-        "row": 2
+        "col": 10,
+        "row": 5
       },
       "atlasIndex": 183,
       "topSimilar": [
@@ -13672,12 +13672,12 @@
         "metalAllocMb": 194.09
       },
       "umap": {
-        "x": 0.733241,
-        "y": 0.54132
+        "x": 0.412784,
+        "y": 0.732915
       },
       "grid": {
-        "col": 9,
-        "row": 10
+        "col": 8,
+        "row": 14
       },
       "atlasIndex": 184,
       "topSimilar": [
@@ -13746,12 +13746,12 @@
         "metalAllocMb": 297.98
       },
       "umap": {
-        "x": 0.846718,
-        "y": 0.498076
+        "x": 0.455441,
+        "y": 0.690522
       },
       "grid": {
-        "col": 13,
-        "row": 10
+        "col": 9,
+        "row": 13
       },
       "atlasIndex": 185,
       "topSimilar": [
@@ -13820,12 +13820,12 @@
         "metalAllocMb": 106.58
       },
       "umap": {
-        "x": 0.750262,
-        "y": 0.503982
+        "x": 0.582767,
+        "y": 0.74294
       },
       "grid": {
-        "col": 10,
-        "row": 10
+        "col": 11,
+        "row": 14
       },
       "atlasIndex": 186,
       "topSimilar": [
@@ -13894,12 +13894,12 @@
         "metalAllocMb": 232.48
       },
       "umap": {
-        "x": 0.733525,
-        "y": 0.61205
+        "x": 0.327644,
+        "y": 0.732881
       },
       "grid": {
-        "col": 9,
-        "row": 12
+        "col": 6,
+        "row": 13
       },
       "atlasIndex": 187,
       "topSimilar": [
@@ -13968,12 +13968,12 @@
         "metalAllocMb": 221.28
       },
       "umap": {
-        "x": 0.918459,
-        "y": 0.091564
+        "x": 0.29713,
+        "y": 0.39189
       },
       "grid": {
-        "col": 16,
-        "row": 1
+        "col": 4,
+        "row": 5
       },
       "atlasIndex": 188,
       "topSimilar": [
@@ -14042,12 +14042,12 @@
         "metalAllocMb": 148.64
       },
       "umap": {
-        "x": 0.61243,
-        "y": 0.465089
+        "x": 0.51405,
+        "y": 0.440171
       },
       "grid": {
-        "col": 5,
-        "row": 8
+        "col": 9,
+        "row": 7
       },
       "atlasIndex": 189,
       "topSimilar": [
@@ -14116,12 +14116,12 @@
         "metalAllocMb": 119.02
       },
       "umap": {
-        "x": 0.733451,
-        "y": 0.646873
+        "x": 0.455953,
+        "y": 0.520376
       },
       "grid": {
-        "col": 9,
-        "row": 13
+        "col": 8,
+        "row": 9
       },
       "atlasIndex": 190,
       "topSimilar": [
@@ -14190,12 +14190,12 @@
         "metalAllocMb": 95.08
       },
       "umap": {
-        "x": 0.80885,
-        "y": 0.754456
+        "x": 0.287368,
+        "y": 0.861202
       },
       "grid": {
-        "col": 12,
-        "row": 15
+        "col": 5,
+        "row": 16
       },
       "atlasIndex": 191,
       "topSimilar": [
@@ -14264,12 +14264,12 @@
         "metalAllocMb": 95.08
       },
       "umap": {
-        "x": 0.880477,
-        "y": 0.836742
+        "x": 0.312978,
+        "y": 0.904077
       },
       "grid": {
-        "col": 14,
-        "row": 16
+        "col": 6,
+        "row": 17
       },
       "atlasIndex": 192,
       "topSimilar": [
@@ -14338,11 +14338,11 @@
         "metalAllocMb": 169.12
       },
       "umap": {
-        "x": 0.626031,
-        "y": 0.347671
+        "x": 0.427534,
+        "y": 0.393364
       },
       "grid": {
-        "col": 6,
+        "col": 7,
         "row": 6
       },
       "atlasIndex": 193,
@@ -14412,12 +14412,12 @@
         "metalAllocMb": 169.12
       },
       "umap": {
-        "x": 0.692094,
-        "y": 0.389073
+        "x": 0.470416,
+        "y": 0.355759
       },
       "grid": {
         "col": 8,
-        "row": 7
+        "row": 5
       },
       "atlasIndex": 194,
       "topSimilar": [
@@ -14486,12 +14486,12 @@
         "metalAllocMb": 169.12
       },
       "umap": {
-        "x": 0.577699,
-        "y": 0.424604
+        "x": 0.38338,
+        "y": 0.350427
       },
       "grid": {
-        "col": 4,
-        "row": 8
+        "col": 6,
+        "row": 5
       },
       "atlasIndex": 195,
       "topSimilar": [
@@ -14560,12 +14560,12 @@
         "metalAllocMb": 103.38
       },
       "umap": {
-        "x": 0.445688,
-        "y": 0.669867
+        "x": 0.665187,
+        "y": 0.630501
       },
       "grid": {
-        "col": 2,
-        "row": 15
+        "col": 14,
+        "row": 11
       },
       "atlasIndex": 196,
       "topSimilar": [
@@ -14634,12 +14634,12 @@
         "metalAllocMb": 267.23
       },
       "umap": {
-        "x": 0.574522,
-        "y": 0.464204
+        "x": 0.558923,
+        "y": 0.440057
       },
       "grid": {
-        "col": 4,
-        "row": 9
+        "col": 11,
+        "row": 7
       },
       "atlasIndex": 197,
       "topSimilar": [
@@ -14708,11 +14708,11 @@
         "metalAllocMb": 208.81
       },
       "umap": {
-        "x": 0.629797,
-        "y": 0.307796
+        "x": 0.513314,
+        "y": 0.354479
       },
       "grid": {
-        "col": 5,
+        "col": 9,
         "row": 5
       },
       "atlasIndex": 198,
@@ -14782,11 +14782,11 @@
         "metalAllocMb": 260.16
       },
       "umap": {
-        "x": 0.66136,
-        "y": 0.34862
+        "x": 0.513353,
+        "y": 0.397359
       },
       "grid": {
-        "col": 7,
+        "col": 9,
         "row": 6
       },
       "atlasIndex": 199,
@@ -14856,12 +14856,12 @@
         "metalAllocMb": 187.77
       },
       "umap": {
-        "x": 0.708186,
-        "y": 0.465365
+        "x": 0.470467,
+        "y": 0.39826
       },
       "grid": {
         "col": 8,
-        "row": 8
+        "row": 6
       },
       "atlasIndex": 200,
       "topSimilar": [
@@ -14930,11 +14930,11 @@
         "metalAllocMb": 147.08
       },
       "umap": {
-        "x": 0.584611,
-        "y": 0.385894
+        "x": 0.601935,
+        "y": 0.430482
       },
       "grid": {
-        "col": 4,
+        "col": 12,
         "row": 7
       },
       "atlasIndex": 201,
@@ -15004,11 +15004,11 @@
         "metalAllocMb": 240.62
       },
       "umap": {
-        "x": 0.711504,
-        "y": 0.210423
+        "x": 0.469091,
+        "y": 0.270515
       },
       "grid": {
-        "col": 8,
+        "col": 7,
         "row": 3
       },
       "atlasIndex": 202,
@@ -15078,12 +15078,12 @@
         "metalAllocMb": 250.16
       },
       "umap": {
-        "x": 0.671491,
-        "y": 0.235485
+        "x": 0.469667,
+        "y": 0.313195
       },
       "grid": {
-        "col": 6,
-        "row": 3
+        "col": 8,
+        "row": 4
       },
       "atlasIndex": 203,
       "topSimilar": [
@@ -15152,12 +15152,12 @@
         "metalAllocMb": 131.59
       },
       "umap": {
-        "x": 0.665749,
-        "y": 0.503606
+        "x": 0.584018,
+        "y": 0.482966
       },
       "grid": {
-        "col": 7,
-        "row": 10
+        "col": 11,
+        "row": 8
       },
       "atlasIndex": 204,
       "topSimilar": [
@@ -15226,12 +15226,12 @@
         "metalAllocMb": 189.41
       },
       "umap": {
-        "x": 0.59105,
-        "y": 0.22686
+        "x": 0.556264,
+        "y": 0.389901
       },
       "grid": {
-        "col": 4,
-        "row": 3
+        "col": 10,
+        "row": 7
       },
       "atlasIndex": 205,
       "topSimilar": [
@@ -15300,12 +15300,12 @@
         "metalAllocMb": 105.64
       },
       "umap": {
-        "x": 0.712168,
-        "y": 0.113797
+        "x": 0.426235,
+        "y": 0.265612
       },
       "grid": {
-        "col": 8,
-        "row": 1
+        "col": 6,
+        "row": 3
       },
       "atlasIndex": 206,
       "topSimilar": [
@@ -15374,12 +15374,12 @@
         "metalAllocMb": 113.8
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.333434
+        "x": 0.327913,
+        "y": 0.69017
       },
       "grid": {
-        "col": 17,
-        "row": 6
+        "col": 6,
+        "row": 12
       },
       "atlasIndex": 207,
       "topSimilar": [
@@ -15448,12 +15448,12 @@
         "metalAllocMb": 116.06
       },
       "umap": {
-        "x": 0.920261,
-        "y": 0.248636
+        "x": 0.165739,
+        "y": 0.447796
       },
       "grid": {
-        "col": 15,
-        "row": 4
+        "col": 1,
+        "row": 7
       },
       "atlasIndex": 208,
       "topSimilar": [
@@ -15522,12 +15522,12 @@
         "metalAllocMb": 119.44
       },
       "umap": {
-        "x": 0.550557,
-        "y": 0.306743
+        "x": 0.784632,
+        "y": 0.158648
       },
       "grid": {
-        "col": 3,
-        "row": 4
+        "col": 15,
+        "row": 3
       },
       "atlasIndex": 209,
       "topSimilar": [
@@ -15596,11 +15596,11 @@
         "metalAllocMb": 118.94
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.882168
+        "x": 0.072113,
+        "y": 0.912449
       },
       "grid": {
-        "col": 18,
+        "col": 0,
         "row": 17
       },
       "atlasIndex": 210,
@@ -15670,12 +15670,12 @@
         "metalAllocMb": 118.94
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.642048
+        "x": 0.116847,
+        "y": 0.91331
       },
       "grid": {
-        "col": 18,
-        "row": 13
+        "col": 2,
+        "row": 17
       },
       "atlasIndex": 211,
       "topSimilar": [
@@ -15744,11 +15744,11 @@
         "metalAllocMb": 118.94
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.772886
+        "x": 0.115015,
+        "y": 0.87047
       },
       "grid": {
-        "col": 17,
+        "col": 1,
         "row": 16
       },
       "atlasIndex": 212,
@@ -15818,12 +15818,12 @@
         "metalAllocMb": 118.94
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.714505
+        "x": 0.162784,
+        "y": 0.951447
       },
       "grid": {
-        "col": 17,
-        "row": 15
+        "col": 3,
+        "row": 17
       },
       "atlasIndex": 213,
       "topSimilar": [
@@ -15892,12 +15892,12 @@
         "metalAllocMb": 118.94
       },
       "umap": {
-        "x": 0.921502,
-        "y": 0.755238
+        "x": 0.071716,
+        "y": 0.862378
       },
       "grid": {
-        "col": 16,
-        "row": 15
+        "col": 0,
+        "row": 16
       },
       "atlasIndex": 214,
       "topSimilar": [
@@ -15966,12 +15966,12 @@
         "metalAllocMb": 118.94
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.842292
+        "x": 0.050342,
+        "y": 0.817266
       },
       "grid": {
-        "col": 17,
-        "row": 17
+        "col": 0,
+        "row": 15
       },
       "atlasIndex": 215,
       "topSimilar": [
@@ -16040,12 +16040,12 @@
         "metalAllocMb": 118.94
       },
       "umap": {
-        "x": 0.883891,
-        "y": 0.597969
+        "x": 0.073961,
+        "y": 0.955489
       },
       "grid": {
-        "col": 14,
-        "row": 12
+        "col": 1,
+        "row": 17
       },
       "atlasIndex": 216,
       "topSimilar": [
@@ -16114,12 +16114,12 @@
         "metalAllocMb": 162.08
       },
       "umap": {
-        "x": 0.604504,
-        "y": 0.788724
+        "x": 0.707682,
+        "y": 0.697701
       },
       "grid": {
-        "col": 5,
-        "row": 16
+        "col": 14,
+        "row": 12
       },
       "atlasIndex": 217,
       "topSimilar": [
@@ -16188,12 +16188,12 @@
         "metalAllocMb": 261.44
       },
       "umap": {
-        "x": 0.729433,
-        "y": 0.391758
+        "x": 0.507307,
+        "y": 0.227807
       },
       "grid": {
-        "col": 9,
-        "row": 7
+        "col": 8,
+        "row": 3
       },
       "atlasIndex": 218,
       "topSimilar": [
@@ -16262,12 +16262,12 @@
         "metalAllocMb": 162.08
       },
       "umap": {
-        "x": 0.685119,
-        "y": 0.875017
+        "x": 0.718041,
+        "y": 0.740407
       },
       "grid": {
-        "col": 7,
-        "row": 17
+        "col": 15,
+        "row": 13
       },
       "atlasIndex": 219,
       "topSimilar": [
@@ -16336,12 +16336,12 @@
         "metalAllocMb": 105.09
       },
       "umap": {
-        "x": 0.590658,
-        "y": 0.186682
+        "x": 0.956365,
+        "y": 0.249751
       },
       "grid": {
-        "col": 4,
-        "row": 2
+        "col": 18,
+        "row": 4
       },
       "atlasIndex": 220,
       "topSimilar": [
@@ -16410,12 +16410,12 @@
         "metalAllocMb": 163.66
       },
       "umap": {
-        "x": 0.752708,
-        "y": 0.04
+        "x": 0.822904,
+        "y": 0.331136
       },
       "grid": {
-        "col": 8,
-        "row": 0
+        "col": 16,
+        "row": 7
       },
       "atlasIndex": 221,
       "topSimilar": [
@@ -16484,12 +16484,12 @@
         "metalAllocMb": 236.94
       },
       "umap": {
-        "x": 0.710044,
-        "y": 0.04
+        "x": 0.741551,
+        "y": 0.287012
       },
       "grid": {
-        "col": 7,
-        "row": 0
+        "col": 14,
+        "row": 5
       },
       "atlasIndex": 222,
       "topSimilar": [
@@ -16558,12 +16558,12 @@
         "metalAllocMb": 214.58
       },
       "umap": {
-        "x": 0.669928,
-        "y": 0.086303
+        "x": 0.779825,
+        "y": 0.330202
       },
       "grid": {
-        "col": 6,
-        "row": 0
+        "col": 15,
+        "row": 7
       },
       "atlasIndex": 223,
       "topSimilar": [
@@ -16632,12 +16632,12 @@
         "metalAllocMb": 426.05
       },
       "umap": {
-        "x": 0.631333,
-        "y": 0.145098
+        "x": 0.827556,
+        "y": 0.245264
       },
       "grid": {
-        "col": 5,
-        "row": 1
+        "col": 16,
+        "row": 5
       },
       "atlasIndex": 224,
       "topSimilar": [
@@ -16706,12 +16706,12 @@
         "metalAllocMb": 426.92
       },
       "umap": {
-        "x": 0.629059,
-        "y": 0.103341
+        "x": 0.870491,
+        "y": 0.250118
       },
       "grid": {
-        "col": 4,
-        "row": 0
+        "col": 17,
+        "row": 5
       },
       "atlasIndex": 225,
       "topSimilar": [
@@ -16780,12 +16780,12 @@
         "metalAllocMb": 165.09
       },
       "umap": {
-        "x": 0.613222,
-        "y": 0.62443
+        "x": 0.455362,
+        "y": 0.605423
       },
       "grid": {
-        "col": 5,
-        "row": 12
+        "col": 9,
+        "row": 11
       },
       "atlasIndex": 226,
       "topSimilar": [
@@ -16854,12 +16854,12 @@
         "metalAllocMb": 107.06
       },
       "umap": {
-        "x": 0.822587,
-        "y": 0.322813
+        "x": 0.29382,
+        "y": 0.520026
       },
       "grid": {
-        "col": 12,
-        "row": 6
+        "col": 5,
+        "row": 9
       },
       "atlasIndex": 227,
       "topSimilar": [
@@ -16928,12 +16928,12 @@
         "metalAllocMb": 183.28
       },
       "umap": {
-        "x": 0.839145,
-        "y": 0.285646
+        "x": 0.379744,
+        "y": 0.435212
       },
       "grid": {
-        "col": 13,
-        "row": 5
+        "col": 6,
+        "row": 7
       },
       "atlasIndex": 228,
       "topSimilar": [
@@ -17002,12 +17002,12 @@
         "metalAllocMb": 137.61
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.558066
+        "x": 0.294328,
+        "y": 0.43461
       },
       "grid": {
-        "col": 17,
-        "row": 11
+        "col": 4,
+        "row": 7
       },
       "atlasIndex": 229,
       "topSimilar": [
@@ -17076,12 +17076,12 @@
         "metalAllocMb": 121.91
       },
       "umap": {
-        "x": 0.811497,
-        "y": 0.540643
+        "x": 0.155892,
+        "y": 0.573775
       },
       "grid": {
-        "col": 12,
-        "row": 11
+        "col": 1,
+        "row": 10
       },
       "atlasIndex": 230,
       "topSimilar": [
@@ -17150,12 +17150,12 @@
         "metalAllocMb": 156.77
       },
       "umap": {
-        "x": 0.660546,
-        "y": 0.668252
+        "x": 0.498234,
+        "y": 0.568475
       },
       "grid": {
-        "col": 7,
-        "row": 13
+        "col": 10,
+        "row": 10
       },
       "atlasIndex": 231,
       "topSimilar": [
@@ -17224,12 +17224,12 @@
         "metalAllocMb": 210.36
       },
       "umap": {
-        "x": 0.883188,
-        "y": 0.558885
+        "x": 0.200036,
+        "y": 0.742463
       },
       "grid": {
-        "col": 15,
-        "row": 11
+        "col": 3,
+        "row": 13
       },
       "atlasIndex": 232,
       "topSimilar": [
@@ -17298,12 +17298,12 @@
         "metalAllocMb": 95.06
       },
       "umap": {
-        "x": 0.486929,
-        "y": 0.666687
+        "x": 0.622905,
+        "y": 0.631082
       },
       "grid": {
-        "col": 2,
-        "row": 14
+        "col": 13,
+        "row": 11
       },
       "atlasIndex": 233,
       "topSimilar": [
@@ -17372,12 +17372,12 @@
         "metalAllocMb": 124.14
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.312766
+        "x": 0.037,
+        "y": 0.445287
       },
       "grid": {
-        "col": 17,
-        "row": 5
+        "col": 0,
+        "row": 7
       },
       "atlasIndex": 234,
       "topSimilar": [
@@ -17446,11 +17446,11 @@
         "metalAllocMb": 241.28
       },
       "umap": {
-        "x": 0.469356,
-        "y": 0.283075
+        "x": 0.870492,
+        "y": 0.207216
       },
       "grid": {
-        "col": 1,
+        "col": 17,
         "row": 4
       },
       "atlasIndex": 235,
@@ -17520,12 +17520,12 @@
         "metalAllocMb": 175.88
       },
       "umap": {
-        "x": 0.920123,
-        "y": 0.590156
+        "x": 0.482167,
+        "y": 0.142135
       },
       "grid": {
-        "col": 15,
-        "row": 12
+        "col": 7,
+        "row": 1
       },
       "atlasIndex": 236,
       "topSimilar": [
@@ -17594,12 +17594,12 @@
         "metalAllocMb": 426.98
       },
       "umap": {
-        "x": 0.378505,
-        "y": 0.412988
+        "x": 0.929602,
+        "y": 0.078475
       },
       "grid": {
-        "col": 0,
-        "row": 7
+        "col": 18,
+        "row": 0
       },
       "atlasIndex": 237,
       "topSimilar": [
@@ -17668,12 +17668,12 @@
         "metalAllocMb": 212.31
       },
       "umap": {
-        "x": 0.775714,
-        "y": 0.504642
+        "x": 0.507283,
+        "y": 0.185007
       },
       "grid": {
-        "col": 11,
-        "row": 10
+        "col": 8,
+        "row": 2
       },
       "atlasIndex": 238,
       "topSimilar": [
@@ -17742,12 +17742,12 @@
         "metalAllocMb": 142.02
       },
       "umap": {
-        "x": 0.51103,
-        "y": 0.32421
+        "x": 0.913429,
+        "y": 0.207214
       },
       "grid": {
-        "col": 2,
-        "row": 4
+        "col": 17,
+        "row": 3
       },
       "atlasIndex": 239,
       "topSimilar": [
@@ -17816,12 +17816,12 @@
         "metalAllocMb": 142.02
       },
       "umap": {
-        "x": 0.469942,
-        "y": 0.32474
+        "x": 0.913425,
+        "y": 0.164313
       },
       "grid": {
-        "col": 2,
-        "row": 5
+        "col": 18,
+        "row": 2
       },
       "atlasIndex": 240,
       "topSimilar": [
@@ -17890,12 +17890,12 @@
         "metalAllocMb": 188.0
       },
       "umap": {
-        "x": 0.797067,
-        "y": 0.325533
+        "x": 0.593034,
+        "y": 0.254131
       },
       "grid": {
         "col": 11,
-        "row": 5
+        "row": 4
       },
       "atlasIndex": 241,
       "topSimilar": [
@@ -17964,12 +17964,12 @@
         "metalAllocMb": 137.03
       },
       "umap": {
-        "x": 0.80668,
-        "y": 0.424973
+        "x": 0.422448,
+        "y": 0.435712
       },
       "grid": {
-        "col": 11,
-        "row": 8
+        "col": 7,
+        "row": 7
       },
       "atlasIndex": 242,
       "topSimilar": [
@@ -18038,12 +18038,12 @@
         "metalAllocMb": 167.19
       },
       "umap": {
-        "x": 0.87805,
-        "y": 0.144722
+        "x": 0.340507,
+        "y": 0.306859
       },
       "grid": {
-        "col": 14,
-        "row": 2
+        "col": 5,
+        "row": 4
       },
       "atlasIndex": 243,
       "topSimilar": [
@@ -18112,12 +18112,12 @@
         "metalAllocMb": 169.27
       },
       "umap": {
-        "x": 0.836471,
-        "y": 0.081228
+        "x": 0.340468,
+        "y": 0.349571
       },
       "grid": {
-        "col": 13,
-        "row": 0
+        "col": 5,
+        "row": 5
       },
       "atlasIndex": 244,
       "topSimilar": [
@@ -18186,12 +18186,12 @@
         "metalAllocMb": 169.27
       },
       "umap": {
-        "x": 0.743872,
-        "y": 0.285022
+        "x": 0.383422,
+        "y": 0.265227
       },
       "grid": {
-        "col": 9,
-        "row": 5
+        "col": 5,
+        "row": 3
       },
       "atlasIndex": 245,
       "topSimilar": [
@@ -18260,12 +18260,12 @@
         "metalAllocMb": 169.27
       },
       "umap": {
-        "x": 0.877448,
-        "y": 0.076698
+        "x": 0.340569,
+        "y": 0.264057
       },
       "grid": {
-        "col": 14,
-        "row": 0
+        "col": 5,
+        "row": 2
       },
       "atlasIndex": 246,
       "topSimilar": [
@@ -18334,12 +18334,12 @@
         "metalAllocMb": 167.19
       },
       "umap": {
-        "x": 0.848764,
-        "y": 0.245265
+        "x": 0.34006,
+        "y": 0.392198
       },
       "grid": {
-        "col": 13,
-        "row": 3
+        "col": 5,
+        "row": 6
       },
       "atlasIndex": 247,
       "topSimilar": [
@@ -18408,12 +18408,12 @@
         "metalAllocMb": 167.19
       },
       "umap": {
-        "x": 0.918555,
-        "y": 0.051107
+        "x": 0.297559,
+        "y": 0.349144
       },
       "grid": {
-        "col": 16,
-        "row": 0
+        "col": 4,
+        "row": 4
       },
       "atlasIndex": 248,
       "topSimilar": [
@@ -18482,12 +18482,12 @@
         "metalAllocMb": 167.19
       },
       "umap": {
-        "x": 0.877314,
-        "y": 0.17701
+        "x": 0.254233,
+        "y": 0.349064
       },
       "grid": {
-        "col": 13,
-        "row": 2
+        "col": 3,
+        "row": 4
       },
       "atlasIndex": 249,
       "topSimilar": [
@@ -18556,12 +18556,12 @@
         "metalAllocMb": 169.27
       },
       "umap": {
-        "x": 0.837484,
-        "y": 0.121842
+        "x": 0.383374,
+        "y": 0.307908
       },
       "grid": {
-        "col": 13,
-        "row": 1
+        "col": 6,
+        "row": 4
       },
       "atlasIndex": 250,
       "topSimilar": [
@@ -18630,12 +18630,12 @@
         "metalAllocMb": 304.66
       },
       "umap": {
-        "x": 0.91818,
-        "y": 0.191105
+        "x": 0.166046,
+        "y": 0.405897
       },
       "grid": {
-        "col": 15,
-        "row": 3
+        "col": 2,
+        "row": 6
       },
       "atlasIndex": 251,
       "topSimilar": [
@@ -18704,12 +18704,12 @@
         "metalAllocMb": 205.44
       },
       "umap": {
-        "x": 0.877708,
-        "y": 0.111279
+        "x": 0.079933,
+        "y": 0.445269
       },
       "grid": {
-        "col": 14,
-        "row": 1
+        "col": 0,
+        "row": 6
       },
       "atlasIndex": 252,
       "topSimilar": [
@@ -18778,12 +18778,12 @@
         "metalAllocMb": 203.14
       },
       "umap": {
-        "x": 0.920875,
-        "y": 0.388149
+        "x": 0.16716,
+        "y": 0.363714
       },
       "grid": {
-        "col": 16,
-        "row": 7
+        "col": 2,
+        "row": 5
       },
       "atlasIndex": 253,
       "topSimilar": [
@@ -18852,12 +18852,12 @@
         "metalAllocMb": 205.44
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.091835
+        "x": 0.124294,
+        "y": 0.347978
       },
       "grid": {
-        "col": 18,
-        "row": 1
+        "col": 1,
+        "row": 4
       },
       "atlasIndex": 254,
       "topSimilar": [
@@ -18926,12 +18926,12 @@
         "metalAllocMb": 205.44
       },
       "umap": {
-        "x": 0.921005,
-        "y": 0.359168
+        "x": 0.079553,
+        "y": 0.402354
       },
       "grid": {
-        "col": 16,
-        "row": 6
+        "col": 0,
+        "row": 5
       },
       "atlasIndex": 255,
       "topSimilar": [
@@ -19000,11 +19000,11 @@
         "metalAllocMb": 205.44
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.206488
+        "x": 0.21185,
+        "y": 0.281803
       },
       "grid": {
-        "col": 18,
+        "col": 2,
         "row": 3
       },
       "atlasIndex": 256,
@@ -19074,12 +19074,12 @@
         "metalAllocMb": 205.44
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.185229
+        "x": 0.080902,
+        "y": 0.347989
       },
       "grid": {
-        "col": 16,
-        "row": 2
+        "col": 0,
+        "row": 4
       },
       "atlasIndex": 257,
       "topSimilar": [
@@ -19148,12 +19148,12 @@
         "metalAllocMb": 205.44
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.140764
+        "x": 0.091049,
+        "y": 0.305054
       },
       "grid": {
-        "col": 18,
-        "row": 2
+        "col": 0,
+        "row": 3
       },
       "atlasIndex": 258,
       "topSimilar": [
@@ -19222,12 +19222,12 @@
         "metalAllocMb": 365.19
       },
       "umap": {
-        "x": 0.76782,
-        "y": 0.396469
+        "x": 0.62521,
+        "y": 0.525884
       },
       "grid": {
-        "col": 10,
-        "row": 7
+        "col": 12,
+        "row": 9
       },
       "atlasIndex": 259,
       "topSimilar": [
@@ -19296,12 +19296,12 @@
         "metalAllocMb": 109.06
       },
       "umap": {
-        "x": 0.450736,
-        "y": 0.540783
+        "x": 0.75558,
+        "y": 0.03
       },
       "grid": {
-        "col": 1,
-        "row": 11
+        "col": 14,
+        "row": 0
       },
       "atlasIndex": 260,
       "topSimilar": [
@@ -19370,12 +19370,12 @@
         "metalAllocMb": 126.41
       },
       "umap": {
-        "x": 0.919783,
-        "y": 0.442503
+        "x": 0.370273,
+        "y": 0.690186
       },
       "grid": {
-        "col": 16,
-        "row": 8
+        "col": 7,
+        "row": 12
       },
       "atlasIndex": 261,
       "topSimilar": [
@@ -19444,12 +19444,12 @@
         "metalAllocMb": 94.06
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.436059
+        "x": 0.157143,
+        "y": 0.700263
       },
       "grid": {
-        "col": 18,
-        "row": 8
+        "col": 1,
+        "row": 12
       },
       "atlasIndex": 262,
       "topSimilar": [
@@ -19518,12 +19518,12 @@
         "metalAllocMb": 102.38
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.537874
+        "x": 0.199859,
+        "y": 0.65797
       },
       "grid": {
-        "col": 18,
-        "row": 11
+        "col": 2,
+        "row": 12
       },
       "atlasIndex": 263,
       "topSimilar": [
@@ -19592,12 +19592,12 @@
         "metalAllocMb": 100.38
       },
       "umap": {
-        "x": 0.920162,
-        "y": 0.498385
+        "x": 0.412688,
+        "y": 0.647699
       },
       "grid": {
-        "col": 15,
-        "row": 10
+        "col": 8,
+        "row": 12
       },
       "atlasIndex": 264,
       "topSimilar": [
@@ -19666,12 +19666,12 @@
         "metalAllocMb": 119.56
       },
       "umap": {
-        "x": 0.767121,
-        "y": 0.83422
+        "x": 0.497514,
+        "y": 0.775868
       },
       "grid": {
         "col": 10,
-        "row": 17
+        "row": 14
       },
       "atlasIndex": 265,
       "topSimilar": [
@@ -19740,12 +19740,12 @@
         "metalAllocMb": 119.56
       },
       "umap": {
-        "x": 0.768007,
-        "y": 0.755772
+        "x": 0.498194,
+        "y": 0.696862
       },
       "grid": {
         "col": 10,
-        "row": 15
+        "row": 13
       },
       "atlasIndex": 266,
       "topSimilar": [
@@ -19814,12 +19814,12 @@
         "metalAllocMb": 119.56
       },
       "umap": {
-        "x": 0.728539,
-        "y": 0.715402
+        "x": 0.539984,
+        "y": 0.739671
       },
       "grid": {
-        "col": 9,
-        "row": 15
+        "col": 11,
+        "row": 13
       },
       "atlasIndex": 267,
       "topSimilar": [
@@ -19888,12 +19888,12 @@
         "metalAllocMb": 167.33
       },
       "umap": {
-        "x": 0.528612,
-        "y": 0.664831
+        "x": 0.538623,
+        "y": 0.038695
       },
       "grid": {
-        "col": 3,
-        "row": 14
+        "col": 7,
+        "row": 0
       },
       "atlasIndex": 268,
       "topSimilar": [
@@ -19962,12 +19962,12 @@
         "metalAllocMb": 285.28
       },
       "umap": {
-        "x": 0.767384,
-        "y": 0.323986
+        "x": 0.527077,
+        "y": 0.125269
       },
       "grid": {
-        "col": 10,
-        "row": 5
+        "col": 8,
+        "row": 1
       },
       "atlasIndex": 269,
       "topSimilar": [
@@ -20036,12 +20036,12 @@
         "metalAllocMb": 292.02
       },
       "umap": {
-        "x": 0.571226,
-        "y": 0.503541
+        "x": 0.570013,
+        "y": 0.124562
       },
       "grid": {
-        "col": 4,
-        "row": 10
+        "col": 9,
+        "row": 1
       },
       "atlasIndex": 270,
       "topSimilar": [
@@ -20110,12 +20110,12 @@
         "metalAllocMb": 292.25
       },
       "umap": {
-        "x": 0.736182,
-        "y": 0.319942
+        "x": 0.570011,
+        "y": 0.167666
       },
       "grid": {
-        "col": 8,
-        "row": 5
+        "col": 9,
+        "row": 2
       },
       "atlasIndex": 271,
       "topSimilar": [
@@ -20184,12 +20184,12 @@
         "metalAllocMb": 179.36
       },
       "umap": {
-        "x": 0.771423,
-        "y": 0.607912
+        "x": 0.52708,
+        "y": 0.082185
       },
       "grid": {
-        "col": 10,
-        "row": 12
+        "col": 6,
+        "row": 0
       },
       "atlasIndex": 272,
       "topSimilar": [
@@ -20258,12 +20258,12 @@
         "metalAllocMb": 201.61
       },
       "umap": {
-        "x": 0.493523,
-        "y": 0.500369
+        "x": 0.624497,
+        "y": 0.036824
       },
       "grid": {
-        "col": 2,
-        "row": 10
+        "col": 11,
+        "row": 0
       },
       "atlasIndex": 273,
       "topSimilar": [
@@ -20332,12 +20332,12 @@
         "metalAllocMb": 573.5
       },
       "umap": {
-        "x": 0.591401,
-        "y": 0.266797
+        "x": 0.698768,
+        "y": 0.204483
       },
       "grid": {
-        "col": 4,
-        "row": 4
+        "col": 12,
+        "row": 3
       },
       "atlasIndex": 274,
       "topSimilar": [
@@ -20406,12 +20406,12 @@
         "metalAllocMb": 175.31
       },
       "umap": {
-        "x": 0.620079,
-        "y": 0.387087
+        "x": 0.757149,
+        "y": 0.115718
       },
       "grid": {
-        "col": 6,
-        "row": 7
+        "col": 14,
+        "row": 2
       },
       "atlasIndex": 275,
       "topSimilar": [
@@ -20480,12 +20480,12 @@
         "metalAllocMb": 337.75
       },
       "umap": {
-        "x": 0.776889,
-        "y": 0.876256
+        "x": 0.830156,
+        "y": 0.925228
       },
       "grid": {
-        "col": 11,
-        "row": 17
+        "col": 16,
+        "row": 16
       },
       "atlasIndex": 276,
       "topSimilar": [
@@ -20554,11 +20554,11 @@
         "metalAllocMb": 221.41
       },
       "umap": {
-        "x": 0.830547,
-        "y": 0.877401
+        "x": 0.830155,
+        "y": 0.97
       },
       "grid": {
-        "col": 12,
+        "col": 16,
         "row": 17
       },
       "atlasIndex": 277,
@@ -20628,11 +20628,11 @@
         "metalAllocMb": 254.31
       },
       "umap": {
-        "x": 0.727483,
-        "y": 0.874948
+        "x": 0.916262,
+        "y": 0.928509
       },
       "grid": {
-        "col": 8,
+        "col": 18,
         "row": 17
       },
       "atlasIndex": 278,
@@ -20702,11 +20702,11 @@
         "metalAllocMb": 531.11
       },
       "umap": {
-        "x": 0.63227,
-        "y": 0.227859
+        "x": 0.784632,
+        "y": 0.201526
       },
       "grid": {
-        "col": 5,
+        "col": 14,
         "row": 3
       },
       "atlasIndex": 279,
@@ -20776,12 +20776,12 @@
         "metalAllocMb": 491.66
       },
       "umap": {
-        "x": 0.669677,
-        "y": 0.271941
+        "x": 0.698783,
+        "y": 0.161555
       },
       "grid": {
-        "col": 6,
-        "row": 4
+        "col": 12,
+        "row": 2
       },
       "atlasIndex": 280,
       "topSimilar": [
@@ -20850,12 +20850,12 @@
         "metalAllocMb": 224.44
       },
       "umap": {
-        "x": 0.754984,
-        "y": 0.165586
+        "x": 0.698642,
+        "y": 0.247434
       },
       "grid": {
-        "col": 10,
-        "row": 2
+        "col": 13,
+        "row": 4
       },
       "atlasIndex": 281,
       "topSimilar": [
@@ -20924,12 +20924,12 @@
         "metalAllocMb": 234.22
       },
       "umap": {
-        "x": 0.754475,
-        "y": 0.136522
+        "x": 0.741707,
+        "y": 0.158559
       },
       "grid": {
-        "col": 10,
-        "row": 1
+        "col": 13,
+        "row": 2
       },
       "atlasIndex": 282,
       "topSimilar": [
@@ -20998,12 +20998,12 @@
         "metalAllocMb": 1464.42
       },
       "umap": {
-        "x": 0.539065,
-        "y": 0.423398
+        "x": 0.756364,
+        "y": 0.072863
       },
       "grid": {
-        "col": 3,
-        "row": 8
+        "col": 14,
+        "row": 1
       },
       "atlasIndex": 283,
       "topSimilar": [
@@ -21072,12 +21072,12 @@
         "metalAllocMb": 728.78
       },
       "umap": {
-        "x": 0.483666,
-        "y": 0.36449
+        "x": 0.800067,
+        "y": 0.072884
       },
       "grid": {
-        "col": 2,
-        "row": 6
+        "col": 15,
+        "row": 1
       },
       "atlasIndex": 284,
       "topSimilar": [
@@ -21146,12 +21146,12 @@
         "metalAllocMb": 231.41
       },
       "umap": {
-        "x": 0.516663,
-        "y": 0.383758
+        "x": 0.655878,
+        "y": 0.079757
       },
       "grid": {
-        "col": 3,
-        "row": 6
+        "col": 11,
+        "row": 1
       },
       "atlasIndex": 285,
       "topSimilar": [
@@ -21220,12 +21220,12 @@
         "metalAllocMb": 191.52
       },
       "umap": {
-        "x": 0.808339,
-        "y": 0.794543
+        "x": 0.242951,
+        "y": 0.78479
       },
       "grid": {
-        "col": 12,
-        "row": 16
+        "col": 4,
+        "row": 15
       },
       "atlasIndex": 286,
       "topSimilar": [
@@ -21294,12 +21294,12 @@
         "metalAllocMb": 158.92
       },
       "umap": {
-        "x": 0.72661,
-        "y": 0.833137
+        "x": 0.707856,
+        "y": 0.611879
       },
       "grid": {
-        "col": 8,
-        "row": 16
+        "col": 15,
+        "row": 11
       },
       "atlasIndex": 287,
       "topSimilar": [
@@ -21368,12 +21368,12 @@
         "metalAllocMb": 142.44
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.270091
+        "x": 0.112911,
+        "y": 0.585592
       },
       "grid": {
-        "col": 18,
-        "row": 4
+        "col": 0,
+        "row": 10
       },
       "atlasIndex": 288,
       "topSimilar": [
@@ -21442,12 +21442,12 @@
         "metalAllocMb": 175.52
       },
       "umap": {
-        "x": 0.730502,
-        "y": 0.428775
+        "x": 0.65584,
+        "y": 0.204524
       },
       "grid": {
-        "col": 9,
-        "row": 8
+        "col": 11,
+        "row": 3
       },
       "atlasIndex": 289,
       "topSimilar": [
@@ -21516,12 +21516,12 @@
         "metalAllocMb": 114.67
       },
       "umap": {
-        "x": 0.590025,
-        "y": 0.145636
+        "x": 0.97,
+        "y": 0.335623
       },
       "grid": {
-        "col": 4,
-        "row": 1
+        "col": 18,
+        "row": 7
       },
       "atlasIndex": 290,
       "topSimilar": [
@@ -21590,12 +21590,12 @@
         "metalAllocMb": 128.17
       },
       "umap": {
-        "x": 0.549098,
-        "y": 0.188033
+        "x": 0.913429,
+        "y": 0.292991
       },
       "grid": {
-        "col": 3,
-        "row": 1
+        "col": 17,
+        "row": 6
       },
       "atlasIndex": 291,
       "topSimilar": [
@@ -21664,12 +21664,12 @@
         "metalAllocMb": 155.53
       },
       "umap": {
-        "x": 0.466051,
-        "y": 0.198777
+        "x": 0.884683,
+        "y": 0.33591
       },
       "grid": {
-        "col": 1,
-        "row": 1
+        "col": 17,
+        "row": 7
       },
       "atlasIndex": 292,
       "topSimilar": [
@@ -21738,12 +21738,12 @@
         "metalAllocMb": 155.53
       },
       "umap": {
-        "x": 0.544805,
-        "y": 0.105516
+        "x": 0.890125,
+        "y": 0.421744
       },
       "grid": {
-        "col": 1,
-        "row": 0
+        "col": 17,
+        "row": 9
       },
       "atlasIndex": 293,
       "topSimilar": [
@@ -21812,12 +21812,12 @@
         "metalAllocMb": 236.53
       },
       "umap": {
-        "x": 0.548391,
-        "y": 0.146825
+        "x": 0.84718,
+        "y": 0.37883
       },
       "grid": {
-        "col": 2,
-        "row": 0
+        "col": 16,
+        "row": 8
       },
       "atlasIndex": 294,
       "topSimilar": [
@@ -21886,12 +21886,12 @@
         "metalAllocMb": 133.55
       },
       "umap": {
-        "x": 0.632262,
-        "y": 0.186601
+        "x": 0.870264,
+        "y": 0.293015
       },
       "grid": {
-        "col": 5,
-        "row": 2
+        "col": 16,
+        "row": 6
       },
       "atlasIndex": 295,
       "topSimilar": [
@@ -21960,12 +21960,12 @@
         "metalAllocMb": 168.27
       },
       "umap": {
-        "x": 0.54985,
-        "y": 0.228804
+        "x": 0.913428,
+        "y": 0.250105
       },
       "grid": {
-        "col": 3,
-        "row": 2
+        "col": 18,
+        "row": 5
       },
       "atlasIndex": 296,
       "topSimilar": [
@@ -22034,12 +22034,12 @@
         "metalAllocMb": 292.48
       },
       "umap": {
-        "x": 0.428006,
-        "y": 0.327491
+        "x": 0.807621,
+        "y": 0.42176
       },
       "grid": {
-        "col": 1,
-        "row": 5
+        "col": 16,
+        "row": 9
       },
       "atlasIndex": 297,
       "topSimilar": [
@@ -22108,12 +22108,12 @@
         "metalAllocMb": 125.66
       },
       "umap": {
-        "x": 0.507489,
-        "y": 0.188941
+        "x": 0.97,
+        "y": 0.390882
       },
       "grid": {
-        "col": 2,
-        "row": 1
+        "col": 18,
+        "row": 9
       },
       "atlasIndex": 298,
       "topSimilar": [
@@ -22182,12 +22182,12 @@
         "metalAllocMb": 177.36
       },
       "umap": {
-        "x": 0.587247,
-        "y": 0.103981
+        "x": 0.927431,
+        "y": 0.335899
       },
       "grid": {
-        "col": 3,
-        "row": 0
+        "col": 18,
+        "row": 8
       },
       "atlasIndex": 299,
       "topSimilar": [
@@ -22256,12 +22256,12 @@
         "metalAllocMb": 227.88
       },
       "umap": {
-        "x": 0.508965,
-        "y": 0.230566
+        "x": 0.956364,
+        "y": 0.292688
       },
       "grid": {
-        "col": 2,
-        "row": 2
+        "col": 18,
+        "row": 6
       },
       "atlasIndex": 300,
       "topSimilar": [
@@ -22330,12 +22330,12 @@
         "metalAllocMb": 125.86
       },
       "umap": {
-        "x": 0.468304,
-        "y": 0.241031
+        "x": 0.956724,
+        "y": 0.206813
       },
       "grid": {
-        "col": 1,
-        "row": 2
+        "col": 18,
+        "row": 3
       },
       "atlasIndex": 301,
       "topSimilar": [
@@ -22404,12 +22404,12 @@
         "metalAllocMb": 217.33
       },
       "umap": {
-        "x": 0.426806,
-        "y": 0.241437
+        "x": 0.851512,
+        "y": 0.46468
       },
       "grid": {
-        "col": 1,
-        "row": 3
+        "col": 18,
+        "row": 10
       },
       "atlasIndex": 302,
       "topSimilar": [
@@ -22478,12 +22478,12 @@
         "metalAllocMb": 360.25
       },
       "umap": {
-        "x": 0.427603,
-        "y": 0.283984
+        "x": 0.927254,
+        "y": 0.37881
       },
       "grid": {
-        "col": 0,
-        "row": 4
+        "col": 17,
+        "row": 8
       },
       "atlasIndex": 303,
       "topSimilar": [
@@ -22552,12 +22552,12 @@
         "metalAllocMb": 129.3
       },
       "umap": {
-        "x": 0.878204,
-        "y": 0.04
+        "x": 0.297688,
+        "y": 0.263518
       },
       "grid": {
-        "col": 15,
-        "row": 0
+        "col": 4,
+        "row": 2
       },
       "atlasIndex": 304,
       "topSimilar": [
@@ -22626,12 +22626,12 @@
         "metalAllocMb": 217.11
       },
       "umap": {
-        "x": 0.881363,
-        "y": 0.245468
+        "x": 0.160052,
+        "y": 0.531591
       },
       "grid": {
-        "col": 14,
-        "row": 4
+        "col": 2,
+        "row": 9
       },
       "atlasIndex": 305,
       "topSimilar": [
@@ -22700,12 +22700,12 @@
         "metalAllocMb": 108.78
       },
       "umap": {
-        "x": 0.562604,
-        "y": 0.787887
+        "x": 0.673364,
+        "y": 0.747552
       },
       "grid": {
-        "col": 3,
-        "row": 17
+        "col": 14,
+        "row": 13
       },
       "atlasIndex": 306,
       "topSimilar": [
@@ -22774,12 +22774,12 @@
         "metalAllocMb": 185.67
       },
       "umap": {
-        "x": 0.606715,
-        "y": 0.74769
+        "x": 0.630047,
+        "y": 0.716714
       },
       "grid": {
-        "col": 5,
-        "row": 15
+        "col": 13,
+        "row": 13
       },
       "atlasIndex": 307,
       "topSimilar": [
@@ -22848,12 +22848,12 @@
         "metalAllocMb": 149.03
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.065824
+        "x": 0.254754,
+        "y": 0.306212
       },
       "grid": {
-        "col": 17,
-        "row": 0
+        "col": 3,
+        "row": 3
       },
       "atlasIndex": 308,
       "topSimilar": [
@@ -22922,12 +22922,12 @@
         "metalAllocMb": 345.95
       },
       "umap": {
-        "x": 0.96,
-        "y": 0.04
+        "x": 0.20964,
+        "y": 0.239098
       },
       "grid": {
-        "col": 18,
-        "row": 0
+        "col": 2,
+        "row": 2
       },
       "atlasIndex": 309,
       "topSimilar": [
@@ -22996,12 +22996,12 @@
         "metalAllocMb": 122.58
       },
       "umap": {
-        "x": 0.753041,
-        "y": 0.192161
+        "x": 0.693923,
+        "y": 0.29039
       },
       "grid": {
-        "col": 9,
-        "row": 2
+        "col": 13,
+        "row": 5
       },
       "atlasIndex": 310,
       "topSimilar": [
@@ -23070,11 +23070,11 @@
         "metalAllocMb": 129.05
       },
       "umap": {
-        "x": 0.702324,
-        "y": 0.314045
+        "x": 0.642521,
+        "y": 0.290402
       },
       "grid": {
-        "col": 7,
+        "col": 12,
         "row": 5
       },
       "atlasIndex": 311,
@@ -23144,12 +23144,12 @@
         "metalAllocMb": 135.14
       },
       "umap": {
-        "x": 0.796136,
-        "y": 0.186745
+        "x": 0.73689,
+        "y": 0.3727
       },
       "grid": {
-        "col": 11,
-        "row": 3
+        "col": 14,
+        "row": 7
       },
       "atlasIndex": 312,
       "topSimilar": [
@@ -23218,12 +23218,12 @@
         "metalAllocMb": 143.58
       },
       "umap": {
-        "x": 0.709545,
-        "y": 0.243861
+        "x": 0.650984,
+        "y": 0.333339
       },
       "grid": {
-        "col": 8,
-        "row": 4
+        "col": 12,
+        "row": 6
       },
       "atlasIndex": 313,
       "topSimilar": [
@@ -23292,12 +23292,12 @@
         "metalAllocMb": 137.28
       },
       "umap": {
-        "x": 0.837324,
-        "y": 0.166334
+        "x": 0.69392,
+        "y": 0.35441
       },
       "grid": {
-        "col": 12,
-        "row": 2
+        "col": 13,
+        "row": 6
       },
       "atlasIndex": 314,
       "topSimilar": [
@@ -23366,12 +23366,12 @@
         "metalAllocMb": 144.06
       },
       "umap": {
-        "x": 0.730229,
-        "y": 0.35594
+        "x": 0.65569,
+        "y": 0.247458
       },
       "grid": {
-        "col": 9,
-        "row": 6
+        "col": 12,
+        "row": 4
       },
       "atlasIndex": 315,
       "topSimilar": [
@@ -23440,12 +23440,12 @@
         "metalAllocMb": 137.05
       },
       "umap": {
-        "x": 0.882989,
-        "y": 0.323948
+        "x": 0.412793,
+        "y": 0.605267
       },
       "grid": {
-        "col": 14,
-        "row": 5
+        "col": 8,
+        "row": 11
       },
       "atlasIndex": 316,
       "topSimilar": [
@@ -23514,12 +23514,12 @@
         "metalAllocMb": 111.47
       },
       "umap": {
-        "x": 0.878186,
-        "y": 0.208768
+        "x": 0.16039,
+        "y": 0.489621
       },
       "grid": {
-        "col": 14,
-        "row": 3
+        "col": 2,
+        "row": 8
       },
       "atlasIndex": 317,
       "topSimilar": [
@@ -23588,12 +23588,12 @@
         "metalAllocMb": 135.33
       },
       "umap": {
-        "x": 0.839213,
-        "y": 0.360652
+        "x": 0.202998,
+        "y": 0.490591
       },
       "grid": {
-        "col": 12,
-        "row": 7
+        "col": 3,
+        "row": 8
       },
       "atlasIndex": 318,
       "topSimilar": [
@@ -23662,12 +23662,12 @@
         "metalAllocMb": 158.05
       },
       "umap": {
-        "x": 0.688426,
-        "y": 0.71075
+        "x": 0.53928,
+        "y": 0.611314
       },
       "grid": {
-        "col": 7,
-        "row": 14
+        "col": 11,
+        "row": 11
       },
       "atlasIndex": 319,
       "topSimilar": [
@@ -23736,12 +23736,12 @@
         "metalAllocMb": 260.62
       },
       "umap": {
-        "x": 0.810635,
-        "y": 0.477706
+        "x": 0.294089,
+        "y": 0.477283
       },
       "grid": {
-        "col": 12,
-        "row": 9
+        "col": 5,
+        "row": 8
       },
       "atlasIndex": 320,
       "topSimilar": [
@@ -23810,12 +23810,12 @@
         "metalAllocMb": 395.52
       },
       "umap": {
-        "x": 0.732779,
-        "y": 0.576211
+        "x": 0.37948,
+        "y": 0.520141
       },
       "grid": {
-        "col": 9,
-        "row": 11
+        "col": 7,
+        "row": 9
       },
       "atlasIndex": 321,
       "topSimilar": [
@@ -23884,12 +23884,12 @@
         "metalAllocMb": 154.16
       },
       "umap": {
-        "x": 0.76883,
-        "y": 0.717636
+        "x": 0.43218,
+        "y": 0.818506
       },
       "grid": {
-        "col": 11,
-        "row": 15
+        "col": 8,
+        "row": 16
       },
       "atlasIndex": 322,
       "topSimilar": [
@@ -23958,11 +23958,11 @@
         "metalAllocMb": 192.88
       },
       "umap": {
-        "x": 0.844476,
-        "y": 0.400281
+        "x": 0.25146,
+        "y": 0.446194
       },
       "grid": {
-        "col": 13,
+        "col": 3,
         "row": 7
       },
       "atlasIndex": 323,
@@ -24032,11 +24032,11 @@
         "metalAllocMb": 147.02
       },
       "umap": {
-        "x": 0.844161,
-        "y": 0.435649
+        "x": 0.336843,
+        "y": 0.477382
       },
       "grid": {
-        "col": 13,
+        "col": 6,
         "row": 8
       },
       "atlasIndex": 324,
@@ -24106,12 +24106,12 @@
         "metalAllocMb": 186.95
       },
       "umap": {
-        "x": 0.653122,
-        "y": 0.42667
+        "x": 0.474951,
+        "y": 0.818506
       },
       "grid": {
-        "col": 6,
-        "row": 8
+        "col": 9,
+        "row": 15
       },
       "atlasIndex": 325,
       "topSimilar": [
@@ -24180,12 +24180,12 @@
         "metalAllocMb": 192.11
       },
       "umap": {
-        "x": 0.6946,
-        "y": 0.608068
+        "x": 0.667847,
+        "y": 0.526157
       },
       "grid": {
-        "col": 8,
-        "row": 12
+        "col": 13,
+        "row": 9
       },
       "atlasIndex": 326,
       "topSimilar": [
@@ -24254,12 +24254,12 @@
         "metalAllocMb": 154.34
       },
       "umap": {
-        "x": 0.919378,
-        "y": 0.837692
+        "x": 0.03,
+        "y": 0.767763
       },
       "grid": {
-        "col": 16,
-        "row": 17
+        "col": 0,
+        "row": 14
       },
       "atlasIndex": 327,
       "topSimilar": [
@@ -24328,11 +24328,11 @@
         "metalAllocMb": 564.03
       },
       "umap": {
-        "x": 0.631434,
-        "y": 0.268071
+        "x": 0.784625,
+        "y": 0.244407
       },
       "grid": {
-        "col": 5,
+        "col": 15,
         "row": 4
       },
       "atlasIndex": 328,
@@ -24402,12 +24402,12 @@
         "metalAllocMb": 192.11
       },
       "umap": {
-        "x": 0.615399,
-        "y": 0.425802
+        "x": 0.664588,
+        "y": 0.587622
       },
       "grid": {
-        "col": 5,
-        "row": 7
+        "col": 13,
+        "row": 10
       },
       "atlasIndex": 329,
       "topSimilar": [
