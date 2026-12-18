@@ -22,4 +22,7 @@ Run commands using the existing Python 3.12 environment at `/Users/likr/graph-dr
 
 # Build DINOv2 embeddings, UMAP/grid coordinates, sprite atlas, and catalog.json
 /Users/likr/graph-drawing-experiments/.venv/bin/python pipeline/build_map.py
+
+# Generate grid-based OGP image (web/public/images/ogp.png) and SNS share images (social/)
+/Users/likr/graph-drawing-experiments/.venv/bin/python pipeline/build_social_assets.py
 ```
