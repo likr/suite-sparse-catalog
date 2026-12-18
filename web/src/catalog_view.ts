@@ -1,4 +1,4 @@
-import { assetUrl, formatCompact, formatDurationMs, formatInteger } from "./state.ts";
+import { assetUrl, formatCompact } from "./state.ts";
 import type { CatalogMatrix } from "./types.ts";
 
 export interface CatalogViewOptions {
@@ -69,7 +69,7 @@ export class CatalogView {
       img.decoding = "async";
       img.width = 256;
       img.height = 256;
-      img.alt = `${matrix.id} (${matrix.kind}) RN-tsNET layout thumbnail`;
+      img.alt = `${matrix.id} (${matrix.kind}) visual structure`;
       thumbWrap.appendChild(img);
 
       const body = document.createElement("div");
@@ -86,9 +86,9 @@ export class CatalogView {
       const stats = document.createElement("div");
       stats.className = "card-stats";
       stats.append(
-        this.makeStat("N", formatInteger(matrix.nrows)),
+        this.makeStat("Rows", formatCompact(matrix.nrows)),
         this.makeStat("NNZ", formatCompact(matrix.nnz)),
-        this.makeStat("optMs", formatDurationMs(matrix.layout.optMs)),
+        this.makeStat("Sym", `${Math.round(matrix.patternSymmetry * 100)}%`),
       );
 
       body.append(titleRow, badge, stats);

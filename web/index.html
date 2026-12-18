@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>SuiteSparse Visual Catalog</title>
     <link
       rel="icon"
@@ -11,45 +11,56 @@
     />
     <meta
       name="description"
-      content="Visual catalog of 330 square matrices (1M–10M NNZ) from the SuiteSparse Matrix Collection laid out with RN-tsNET on Metal and organized by DINOv2 D4 visual similarity."
+      content="Explore 330 square matrices (1M–10M nonzeros) from the SuiteSparse Matrix Collection through an interactive visual catalog."
     />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="top-header">
+    <div id="app-shell" class="app-shell is-map-view">
+      <header id="top-header" class="top-header">
         <div class="header-title-row">
           <div class="brand">
             <h1 class="brand-title">SuiteSparse Visual Catalog</h1>
             <p id="header-subtitle" class="brand-subtitle">
-              330 Square Matrices (1M–10M NNZ) · RN-tsNET Metal Layouts · DINOv2 ViT-S/14 Similarity Map
+              330 Square Matrices · 1M–10M Nonzeros
             </p>
           </div>
           <div class="header-meta">
-            <span id="count-indicator" class="count-pill" aria-live="polite">Loading catalog…</span>
-            <button type="button" id="reset-view-btn" class="btn btn-secondary">Reset View</button>
+            <button
+              type="button"
+              id="filters-toggle-btn"
+              class="btn btn-secondary filters-toggle-btn"
+              aria-expanded="false"
+              aria-controls="filters-panel"
+            >
+              Filters
+            </button>
+            <button type="button" id="reset-view-btn" class="btn btn-secondary">Reset</button>
           </div>
         </div>
 
         <div class="controls-bar">
-          <div class="view-tabs" role="group" aria-label="View mode">
-            <button type="button" class="view-tab is-active" data-view="map" aria-pressed="true">
-              UMAP Map
-            </button>
-            <button type="button" class="view-tab" data-view="grid" aria-pressed="false">
-              Grid
-            </button>
-            <button type="button" class="view-tab" data-view="cards" aria-pressed="false">
-              Cards
-            </button>
+          <div class="controls-primary">
+            <div class="view-tabs" role="group" aria-label="View mode">
+              <button type="button" class="view-tab is-active" data-view="map" aria-pressed="true">
+                Map
+              </button>
+              <button type="button" class="view-tab" data-view="grid" aria-pressed="false">
+                Grid
+              </button>
+              <button type="button" class="view-tab" data-view="cards" aria-pressed="false">
+                Cards
+              </button>
+            </div>
+            <span id="count-indicator" class="count-pill" aria-live="polite">Loading…</span>
           </div>
 
-          <div class="filters-group">
+          <div id="filters-panel" class="filters-group">
             <label class="sr-only" for="search-input">Search matrices</label>
             <input
               id="search-input"
               class="control-input search-input"
               type="search"
-              placeholder="Search by name, group, or problem kind..."
+              placeholder="Search name, group, or kind…"
               autocomplete="off"
               spellcheck="false"
             />
@@ -67,11 +78,10 @@
             <label class="sr-only" for="sort-select">Sort matrices</label>
             <select id="sort-select" class="control-select" aria-label="Sort matrices">
               <option value="name-asc">Name (A–Z)</option>
-              <option value="nnz-desc">NNZ (High–Low)</option>
-              <option value="nnz-asc">NNZ (Low–High)</option>
-              <option value="nodes-desc">Nodes (High–Low)</option>
-              <option value="nodes-asc">Nodes (Low–High)</option>
-              <option value="opt-asc">Layout Time (Fast–Slow)</option>
+              <option value="nnz-desc">Nonzeros (High–Low)</option>
+              <option value="nnz-asc">Nonzeros (Low–High)</option>
+              <option value="size-desc">Dimension (High–Low)</option>
+              <option value="size-asc">Dimension (Low–High)</option>
             </select>
           </div>
         </div>
@@ -80,17 +90,18 @@
       <main class="main-stage">
         <div id="status-banner" class="status-banner" role="status" hidden></div>
 
-        <section id="map-section" class="map-section" aria-label="Spatial network map">
+        <section id="map-section" class="map-section" aria-label="Visual similarity map">
           <canvas
             id="map-canvas"
             class="map-canvas"
             tabindex="0"
-            aria-label="Interactive SuiteSparse UMAP and Grid visual map. Drag to pan, scroll to zoom, hover to inspect Top-8 similar graphs, click to open details."
+            aria-label="Interactive SuiteSparse visual catalog map and grid. Drag to pan, scroll or pinch to zoom, hover to highlight similar matrices, click or tap to open matrix details."
           ></canvas>
 
           <div class="map-hud" aria-hidden="true">
             <span id="zoom-readout" class="hud-chip">1.0×</span>
-            <span class="hud-chip hud-hint">Drag to pan · Scroll to zoom · Hover for Top-8 links · Click for 2048px</span>
+            <span class="hud-chip hud-hint hud-hint-desktop">Drag to pan · Scroll to zoom · Click to inspect</span>
+            <span class="hud-chip hud-hint hud-hint-touch">Drag · Pinch · Tap to inspect</span>
           </div>
 
           <div id="map-empty" class="empty-state map-empty" hidden>
@@ -103,7 +114,7 @@
               <div id="hover-preview-id" class="hover-preview-id"></div>
               <div id="hover-preview-kind" class="hover-preview-kind"></div>
               <div id="hover-preview-stats" class="hover-preview-stats"></div>
-              <div id="hover-preview-lcc" class="hover-preview-stats"></div>
+              <div id="hover-preview-props" class="hover-preview-stats"></div>
             </div>
           </aside>
         </section>
@@ -146,7 +157,7 @@
         <div class="detail-body">
           <div class="viewer-column">
             <div class="viewer-toolbar">
-              <span class="viewer-label">2048×2048 RN-tsNET Render</span>
+              <span class="viewer-label">High-Resolution View</span>
               <div class="viewer-controls">
                 <button type="button" id="viewer-zoom-out" class="btn btn-icon" aria-label="Zoom out">
                   −
@@ -163,7 +174,7 @@
 
             <div id="viewer-stage" class="viewer-stage">
               <div id="viewer-loading" class="viewer-loading" aria-live="polite" hidden>
-                Loading 2048×2048 WebP…
+                Loading image…
               </div>
               <img id="detail-full-img" class="viewer-img" alt="" draggable="false" />
             </div>
@@ -171,17 +182,12 @@
 
           <aside class="meta-column">
             <section class="meta-section">
-              <h2 class="meta-heading">Matrix &amp; LCC Statistics</h2>
+              <h2 class="meta-heading">Matrix Details</h2>
               <dl id="detail-meta-grid" class="meta-dl"></dl>
             </section>
 
             <section class="meta-section">
-              <h2 class="meta-heading">RN-tsNET Metal Telemetry</h2>
-              <dl id="detail-telemetry-grid" class="meta-dl"></dl>
-            </section>
-
-            <section class="meta-section">
-              <h2 class="meta-heading">Visually Similar Networks (Top 8)</h2>
+              <h2 class="meta-heading">Visually Similar</h2>
               <div id="detail-similar-list" class="similar-grid"></div>
             </section>
           </aside>

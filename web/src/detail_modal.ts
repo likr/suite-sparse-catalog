@@ -1,5 +1,5 @@
 import { SpriteAtlas } from "./atlas.ts";
-import { assetUrl, formatDurationMs, formatInteger } from "./state.ts";
+import { assetUrl, formatInteger, formatMatrixProperties } from "./state.ts";
 import type { CatalogMatrix } from "./types.ts";
 
 export interface DetailModalOptions {
@@ -17,7 +17,6 @@ export interface DetailModalOptions {
   zoomResetBtn: HTMLButtonElement;
   zoomReadoutEl: HTMLElement;
   metaGridEl: HTMLElement;
-  telemetryGridEl: HTMLElement;
   similarListEl: HTMLElement;
   onSelectSimilar: (matrix: CatalogMatrix) => void;
   onLocateOnMap: (matrix: CatalogMatrix) => void;
@@ -45,6 +44,8 @@ export class DetailModal {
   private dragPointerId: number | null = null;
   private dragLastX = 0;
   private dragLastY = 0;
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private pinchLastDist = 0;
 
   constructor(options: DetailModalOptions) {
     this.opts = options;
@@ -159,7 +160,7 @@ export class DetailModal {
       });
     }
 
-    // 2048px WebP loading state guarded against stale matrix switches
+    // High-resolution image loading state guarded against stale matrix switches
     fullImg.addEventListener("load", () => {
       if (this.currentMatrix && fullImg.dataset.matrixId === this.currentMatrix.id) {
         viewerLoading.hidden = true;
@@ -167,7 +168,7 @@ export class DetailModal {
     });
     fullImg.addEventListener("error", () => {
       if (this.currentMatrix && fullImg.dataset.matrixId === this.currentMatrix.id) {
-        viewerLoading.textContent = "Failed to load 2048×2048 WebP.";
+        viewerLoading.textContent = "Failed to load image.";
         viewerLoading.hidden = false;
       }
     });
@@ -177,10 +178,31 @@ export class DetailModal {
     zoomOutBtn.addEventListener("click", () => this.zoomViewerBy(1 / 1.35));
     zoomResetBtn.addEventListener("click", () => this.resetViewerTransform());
 
-    // Viewer drag pan & wheel zoom
-    viewerStage.style.touchAction = "none";
+    // Viewer drag pan, pinch zoom & wheel zoom
+    viewerStage.style.touchAction = "pan-y";
     viewerStage.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.activePointers.size === 2) {
+        this.dragging = false;
+        this.dragPointerId = null;
+        viewerStage.classList.remove("is-dragging");
+        this.pinchLastDist = this.computePinchDistance();
+        return;
+      }
+
+      if (this.activePointers.size > 2) {
+        this.dragging = false;
+        this.dragPointerId = null;
+        return;
+      }
+
+      // At 100% zoom on touch, let single-finger vertical swipes scroll the modal smoothly.
+      if (e.pointerType === "touch" && this.viewerScale <= 1.001) {
+        return;
+      }
+
       try {
         viewerStage.setPointerCapture(e.pointerId);
       } catch {
@@ -194,6 +216,23 @@ export class DetailModal {
     });
 
     viewerStage.addEventListener("pointermove", (e) => {
+      if (this.activePointers.has(e.pointerId)) {
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (this.activePointers.size === 2) {
+        const pts = Array.from(this.activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this.pinchLastDist > 0 && dist > 0) {
+          const rect = viewerStage.getBoundingClientRect();
+          const midX = (pts[0].x + pts[1].x) * 0.5 - (rect.left + rect.width * 0.5);
+          const midY = (pts[0].y + pts[1].y) * 0.5 - (rect.top + rect.height * 0.5);
+          this.zoomViewerAt(dist / this.pinchLastDist, midX, midY);
+        }
+        this.pinchLastDist = dist;
+        return;
+      }
+
       if (!this.dragging || this.dragPointerId !== e.pointerId) return;
       if (e.pointerType === "mouse" && (e.buttons & 1) === 0) {
         this.endViewerDrag();
@@ -209,8 +248,14 @@ export class DetailModal {
     });
 
     const endDrag = (e: PointerEvent) => {
+      this.activePointers.delete(e.pointerId);
+      if (this.activePointers.size < 2) {
+        this.pinchLastDist = 0;
+      }
       if (this.dragPointerId !== e.pointerId) return;
-      this.endViewerDrag();
+      this.dragging = false;
+      this.dragPointerId = null;
+      viewerStage.classList.remove("is-dragging");
     };
     viewerStage.addEventListener("pointerup", endDrag);
     viewerStage.addEventListener("pointercancel", endDrag);
@@ -245,7 +290,15 @@ export class DetailModal {
     });
   }
 
+  private computePinchDistance(): number {
+    const pts = Array.from(this.activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
   private endViewerDrag(): void {
+    this.activePointers.clear();
+    this.pinchLastDist = 0;
     this.dragging = false;
     this.dragPointerId = null;
     this.opts.viewerStage.classList.remove("is-dragging");
@@ -280,6 +333,7 @@ export class DetailModal {
   private applyViewerTransform(): void {
     this.opts.fullImg.style.transform = `translate3d(${this.viewerTx.toFixed(1)}px, ${this.viewerTy.toFixed(1)}px, 0) scale(${this.viewerScale.toFixed(4)})`;
     this.opts.zoomReadoutEl.textContent = `${Math.round(this.viewerScale * 100)}%`;
+    this.opts.viewerStage.style.touchAction = this.viewerScale > 1.001 ? "none" : "pan-y";
   }
 
   private renderMatrixDetails(matrix: CatalogMatrix): void {
@@ -288,43 +342,26 @@ export class DetailModal {
     this.opts.suiteSparseLink.href = matrix.suiteSparseUrl;
 
     const fullSrc = assetUrl(matrix.fullUrl);
-    this.opts.viewerLoading.textContent = "Loading 2048×2048 WebP…";
+    this.opts.viewerLoading.textContent = "Loading image…";
     this.opts.viewerLoading.hidden = false;
     this.opts.fullImg.dataset.matrixId = matrix.id;
-    this.opts.fullImg.alt = `${matrix.id} (${matrix.kind}) 2048×2048 RN-tsNET graph layout`;
+    this.opts.fullImg.alt = `${matrix.id} (${matrix.kind}) visual structure`;
     this.opts.fullImg.src = fullSrc;
     if (this.opts.fullImg.complete && this.opts.fullImg.naturalWidth > 0) {
       this.opts.viewerLoading.hidden = true;
     }
 
-    const flags: string[] = [];
-    if (matrix.isReal) flags.push("Real");
-    else flags.push("Complex");
-    if (matrix.isBinary) flags.push("Binary");
-    if (matrix.is2d3d) flags.push("2D/3D");
-    if (matrix.isSpd) flags.push("SPD");
+    const avgPerRow = matrix.nnz / Math.max(1, matrix.nrows);
 
     this.renderKeyValues(this.opts.metaGridEl, [
-      ["Matrix ID", matrix.id],
       ["Group", matrix.group],
       ["Kind", matrix.kind],
       ["Dimensions", `${formatInteger(matrix.nrows)} × ${formatInteger(matrix.ncols)}`],
-      ["Raw NNZ", formatInteger(matrix.nnz)],
-      ["LCC Vertices", formatInteger(matrix.vLcc)],
-      ["LCC Edges", formatInteger(matrix.eLcc)],
-      ["Raw Components", formatInteger(matrix.rawComponents)],
+      ["Nonzeros (NNZ)", formatInteger(matrix.nnz)],
+      ["Avg NNZ / Row", avgPerRow.toFixed(1)],
       ["Pattern Symmetry", `${(matrix.patternSymmetry * 100).toFixed(1)}%`],
       ["Numeric Symmetry", `${(matrix.numericSymmetry * 100).toFixed(1)}%`],
-      ["Properties", flags.join(" · ")],
-    ]);
-
-    this.renderKeyValues(this.opts.telemetryGridEl, [
-      ["Method", `${matrix.layout.method} (${matrix.layout.backend})`],
-      ["Optimization Time", formatDurationMs(matrix.layout.optMs)],
-      ["Prep Time", formatDurationMs(matrix.layout.prepMs)],
-      ["Total Time", formatDurationMs(matrix.layout.totalMs)],
-      ["Peak Host RSS", `${matrix.layout.peakRssMb.toFixed(1)} MB`],
-      ["Metal Allocated", `${matrix.layout.metalAllocMb.toFixed(1)} MB`],
+      ["Properties", formatMatrixProperties(matrix)],
     ]);
 
     this.renderSimilarCards(matrix);
@@ -385,7 +422,7 @@ export class DetailModal {
 
       const sub = document.createElement("div");
       sub.className = "similar-sub";
-      sub.textContent = `cos ${sim.score.toFixed(4)} · ${neighbor.kind}`;
+      sub.textContent = neighbor.kind;
 
       info.append(name, sub);
       btn.append(thumb, info);

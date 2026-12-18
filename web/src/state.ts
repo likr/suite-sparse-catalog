@@ -15,9 +15,8 @@ export function isValidSort(value: string): value is SortMode {
     value === "name-asc" ||
     value === "nnz-desc" ||
     value === "nnz-asc" ||
-    value === "nodes-desc" ||
-    value === "nodes-asc" ||
-    value === "opt-asc"
+    value === "size-desc" ||
+    value === "size-asc"
   );
 }
 
@@ -98,12 +97,10 @@ export function compareMatrices(a: CatalogMatrix, b: CatalogMatrix, sort: SortMo
       return b.nnz - a.nnz || a.id.localeCompare(b.id);
     case "nnz-asc":
       return a.nnz - b.nnz || a.id.localeCompare(b.id);
-    case "nodes-desc":
+    case "size-desc":
       return b.nrows - a.nrows || a.id.localeCompare(b.id);
-    case "nodes-asc":
+    case "size-asc":
       return a.nrows - b.nrows || a.id.localeCompare(b.id);
-    case "opt-asc":
-      return a.layout.optMs - b.layout.optMs || a.id.localeCompare(b.id);
   }
 }
 
@@ -121,12 +118,15 @@ export function formatInteger(n: number): string {
 }
 
 export function formatCompact(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 999_950) return `${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return String(n);
 }
 
-export function formatDurationMs(ms: number): string {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(2)} s`;
-  return `${ms.toFixed(1)} ms`;
+export function formatMatrixProperties(matrix: CatalogMatrix): string {
+  const flags: string[] = [matrix.isReal ? "Real" : "Complex"];
+  if (matrix.isBinary) flags.push("Binary");
+  if (matrix.is2d3d) flags.push("2D/3D");
+  if (matrix.isSpd) flags.push("SPD");
+  return flags.join(" · ");
 }

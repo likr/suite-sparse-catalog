@@ -99,9 +99,8 @@ export type SortMode =
   | "name-asc"
   | "nnz-desc"
   | "nnz-asc"
-  | "nodes-desc"
-  | "nodes-asc"
-  | "opt-asc";
+  | "size-desc"
+  | "size-asc";
 
 export interface FilterState {
   query: string;

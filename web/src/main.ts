@@ -22,9 +22,12 @@ function requireEl<T extends HTMLElement>(id: string): T {
 }
 
 async function bootstrap(): Promise<void> {
+  const appShell = requireEl<HTMLElement>("app-shell");
+  const topHeader = requireEl<HTMLElement>("top-header");
   const headerSubtitle = requireEl<HTMLElement>("header-subtitle");
   const countIndicator = requireEl<HTMLElement>("count-indicator");
   const statusBanner = requireEl<HTMLElement>("status-banner");
+  const filtersToggleBtn = requireEl<HTMLButtonElement>("filters-toggle-btn");
   const resetViewBtn = requireEl<HTMLButtonElement>("reset-view-btn");
   const searchInput = requireEl<HTMLInputElement>("search-input");
   const kindSelect = requireEl<HTMLSelectElement>("kind-filter");
@@ -41,7 +44,7 @@ async function bootstrap(): Promise<void> {
   const hoverPreviewId = requireEl<HTMLElement>("hover-preview-id");
   const hoverPreviewKind = requireEl<HTMLElement>("hover-preview-kind");
   const hoverPreviewStats = requireEl<HTMLElement>("hover-preview-stats");
-  const hoverPreviewLcc = requireEl<HTMLElement>("hover-preview-lcc");
+  const hoverPreviewProps = requireEl<HTMLElement>("hover-preview-props");
 
   const cardsSection = requireEl<HTMLElement>("cards-section");
   const cardsGrid = requireEl<HTMLElement>("cards-grid");
@@ -61,7 +64,6 @@ async function bootstrap(): Promise<void> {
   const viewerZoomReset = requireEl<HTMLButtonElement>("viewer-zoom-reset");
   const viewerZoomReadout = requireEl<HTMLElement>("viewer-zoom-readout");
   const detailMetaGrid = requireEl<HTMLElement>("detail-meta-grid");
-  const detailTelemetryGrid = requireEl<HTMLElement>("detail-telemetry-grid");
   const detailSimilarList = requireEl<HTMLElement>("detail-similar-list");
 
   const filterState: FilterState = {
@@ -74,7 +76,25 @@ async function bootstrap(): Promise<void> {
   let currentView: ViewMode = parseHash(window.location.hash).view;
   let currentMatrixId: string | null = parseHash(window.location.hash).matrixId;
   let catalog: CatalogData | null = null;
+  let filtersOpen = false;
   const matrixById = new Map<string, CatalogMatrix>();
+
+  function setFiltersOpen(open: boolean): void {
+    filtersOpen = open;
+    topHeader.classList.toggle("is-filters-open", open);
+    filtersToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function updateFilterToggleBadge(): void {
+    let activeCount = 0;
+    if (filterState.query.trim()) activeCount += 1;
+    if (filterState.kind) activeCount += 1;
+    if (filterState.group) activeCount += 1;
+    if (filterState.sort !== "name-asc") activeCount += 1;
+
+    filtersToggleBtn.textContent = activeCount > 0 ? `Filters (${activeCount})` : "Filters";
+    filtersToggleBtn.classList.toggle("has-active-filters", activeCount > 0);
+  }
 
   const detailModal = new DetailModal({
     dialog: detailDialog,
@@ -91,13 +111,13 @@ async function bootstrap(): Promise<void> {
     zoomResetBtn: viewerZoomReset,
     zoomReadoutEl: viewerZoomReadout,
     metaGridEl: detailMetaGrid,
-    telemetryGridEl: detailTelemetryGrid,
     similarListEl: detailSimilarList,
     onSelectSimilar: (matrix) => {
       openMatrixModal(matrix);
     },
     onLocateOnMap: (matrix) => {
       currentMatrixId = null;
+      setFiltersOpen(false);
       applyView("map", true);
       writeHash({ view: "map", matrixId: null });
       canvasMap.locateMatrix(matrix.id);
@@ -115,12 +135,17 @@ async function bootstrap(): Promise<void> {
     hoverIdEl: hoverPreviewId,
     hoverKindEl: hoverPreviewKind,
     hoverStatsEl: hoverPreviewStats,
-    hoverLccEl: hoverPreviewLcc,
+    hoverPropsEl: hoverPreviewProps,
     zoomReadoutEl: zoomReadout,
     emptyEl: mapEmpty,
     isModalOpen: () => detailModal.isOpen,
     onSelectMatrix: (matrix) => {
       openMatrixModal(matrix);
+    },
+    onInteract: () => {
+      if (filtersOpen) {
+        setFiltersOpen(false);
+      }
     },
   });
 
@@ -134,6 +159,9 @@ async function bootstrap(): Promise<void> {
   });
 
   function openMatrixModal(matrix: CatalogMatrix): void {
+    if (filtersOpen) {
+      setFiltersOpen(false);
+    }
     currentMatrixId = matrix.id;
     detailModal.open(matrix);
     writeHash({ view: currentView, matrixId: matrix.id });
@@ -149,7 +177,11 @@ async function bootstrap(): Promise<void> {
     }
 
     const isCards = view === "cards";
+    appShell.classList.toggle("is-map-view", !isCards);
     mapSection.hidden = isCards;
+    if (!isCards) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
     canvasMap.setActive(!isCards);
     catalogView.setActive(isCards);
 
@@ -159,12 +191,16 @@ async function bootstrap(): Promise<void> {
   }
 
   function applyFilters(): void {
+    updateFilterToggleBadge();
     if (!catalog) return;
     const filtered = filterAndSortMatrices(catalog.matrices, filterState);
     const matchedIds = new Set(filtered.map((m) => m.id));
     canvasMap.setMatchedIds(matchedIds);
     catalogView.setMatrices(filtered);
-    countIndicator.textContent = `Showing ${filtered.length} of ${catalog.matrices.length} matrices`;
+    countIndicator.textContent =
+      filtered.length === catalog.matrices.length
+        ? `${catalog.matrices.length} matrices`
+        : `${filtered.length} / ${catalog.matrices.length}`;
   }
 
   function populateDropdowns(data: CatalogData): void {
@@ -259,6 +295,32 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  filtersToggleBtn.addEventListener("click", () => {
+    setFiltersOpen(!filtersOpen);
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    if (!filtersOpen) return;
+    const target = e.target;
+    if (target instanceof Node && !topHeader.contains(target)) {
+      setFiltersOpen(false);
+    }
+  });
+
+  const compactMedia = window.matchMedia("(max-width: 768px), (max-height: 500px)");
+  compactMedia.addEventListener("change", (e) => {
+    if (!e.matches && filtersOpen) {
+      setFiltersOpen(false);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && filtersOpen && !detailModal.isOpen) {
+      setFiltersOpen(false);
+      filtersToggleBtn.focus();
+    }
+  });
+
   resetViewBtn.addEventListener("click", () => {
     filterState.query = "";
     filterState.kind = "";
@@ -268,6 +330,7 @@ async function bootstrap(): Promise<void> {
     kindSelect.value = "";
     groupSelect.value = "";
     sortSelect.value = "name-asc";
+    setFiltersOpen(false);
     applyFilters();
     canvasMap.resetCamera(true);
   });
@@ -292,7 +355,7 @@ async function bootstrap(): Promise<void> {
       matrixById.set(m.id, m);
     }
 
-    headerSubtitle.textContent = `${loadedCatalog.matrices.length} Square Matrices (1M–10M NNZ) · ${loadedCatalog.summary.method} · ${loadedCatalog.summary.embedding}`;
+    headerSubtitle.textContent = `${loadedCatalog.matrices.length} Square Matrices · ${loadedCatalog.summary.groupsCount} Groups · ${loadedCatalog.summary.kindsCount} Kinds`;
 
     populateDropdowns(loadedCatalog);
     canvasMap.setData(loadedCatalog, atlas);

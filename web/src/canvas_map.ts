@@ -1,5 +1,5 @@
 import { SpriteAtlas } from "./atlas.ts";
-import { formatCompact, formatInteger } from "./state.ts";
+import { formatCompact, formatInteger, formatMatrixProperties } from "./state.ts";
 import type { CatalogData, CatalogMatrix } from "./types.ts";
 
 export interface CanvasMapOptions {
@@ -9,11 +9,19 @@ export interface CanvasMapOptions {
   hoverIdEl: HTMLElement;
   hoverKindEl: HTMLElement;
   hoverStatsEl: HTMLElement;
-  hoverLccEl: HTMLElement;
+  hoverPropsEl: HTMLElement;
   zoomReadoutEl: HTMLElement;
   emptyEl: HTMLElement;
   isModalOpen: () => boolean;
   onSelectMatrix: (matrix: CatalogMatrix) => void;
+  onInteract?: () => void;
+}
+
+interface LayoutBounds {
+  cx: number;
+  cy: number;
+  spanX: number;
+  spanY: number;
 }
 
 interface TileNode {
@@ -64,17 +72,20 @@ export class CanvasMap {
   private readonly hoverIdEl: HTMLElement;
   private readonly hoverKindEl: HTMLElement;
   private readonly hoverStatsEl: HTMLElement;
-  private readonly hoverLccEl: HTMLElement;
+  private readonly hoverPropsEl: HTMLElement;
   private readonly zoomReadoutEl: HTMLElement;
   private readonly emptyEl: HTMLElement;
   private readonly isModalOpen: () => boolean;
   private readonly onSelectMatrix: (matrix: CatalogMatrix) => void;
+  private readonly onInteract?: () => void;
 
   private atlas: SpriteAtlas | null = null;
   private nodes: TileNode[] = [];
   private nodeById = new Map<string, TileNode>();
   private umapTileWorldSize = 0.04;
   private gridTileWorldSize = 0.04;
+  private mapBounds: LayoutBounds = { cx: 0.5, cy: 0.5, spanX: 1, spanY: 1 };
+  private gridBounds: LayoutBounds = { cx: 0.5, cy: 0.5, spanX: 1, spanY: 1 };
 
   private cssWidth = 800;
   private cssHeight = 600;
@@ -85,7 +96,7 @@ export class CanvasMap {
   private panX = 0;
   private panY = 0;
 
-  private blend = 0; // 0 = UMAP Map, 1 = Grid
+  private blend = 0; // 0 = Similarity Map, 1 = Grid
   private morphFrom = 0;
   private morphTo = 0;
   private morphStartTime = 0;
@@ -111,6 +122,9 @@ export class CanvasMap {
   private readonly handleWindowBlur = (): void => {
     this.resetPointerState();
   };
+  private readonly handleViewportResize = (): void => {
+    this.updateCanvasSize();
+  };
 
   private rafId: number | null = null;
   private resizeObserver: ResizeObserver;
@@ -132,16 +146,17 @@ export class CanvasMap {
     this.hoverIdEl = options.hoverIdEl;
     this.hoverKindEl = options.hoverKindEl;
     this.hoverStatsEl = options.hoverStatsEl;
-    this.hoverLccEl = options.hoverLccEl;
+    this.hoverPropsEl = options.hoverPropsEl;
     this.zoomReadoutEl = options.zoomReadoutEl;
     this.emptyEl = options.emptyEl;
     this.isModalOpen = options.isModalOpen;
     this.onSelectMatrix = options.onSelectMatrix;
+    this.onInteract = options.onInteract;
 
     this.canvas.style.touchAction = "none";
 
     this.resizeObserver = new ResizeObserver(() => this.updateCanvasSize());
-    this.resizeObserver.observe(this.canvas);
+    this.resizeObserver.observe(this.canvas.parentElement ?? this.canvas);
     this.updateCanvasSize();
     this.bindEvents();
   }
@@ -169,6 +184,8 @@ export class CanvasMap {
       this.nodeById.set(node.matrix.id, node);
     }
 
+    this.computeLayoutBounds();
+    this.updateCanvasSize();
     this.updateZoomReadout();
     this.requestRender();
   }
@@ -240,9 +257,9 @@ export class CanvasMap {
 
     this.setLayoutMode("map", true);
     const targetZoom = clamp(Math.max(this.zoom, 4.2), MIN_ZOOM, MAX_ZOOM);
-    const base = this.getBaseScale();
-    const targetPanX = -(node.umapX - 0.5) * base * targetZoom;
-    const targetPanY = -(node.umapY - 0.5) * base * targetZoom;
+    const base = this.getBaseScale(0);
+    const targetPanX = -(node.umapX - this.mapBounds.cx) * base * targetZoom;
+    const targetPanY = -(node.umapY - this.mapBounds.cy) * base * targetZoom;
 
     this.animateCameraTo(targetZoom, targetPanX, targetPanY, MORPH_DURATION_MS);
     this.pulse = {
@@ -256,10 +273,86 @@ export class CanvasMap {
   destroy(): void {
     this.resizeObserver.disconnect();
     window.removeEventListener("blur", this.handleWindowBlur);
+    window.removeEventListener("resize", this.handleViewportResize);
+    window.visualViewport?.removeEventListener("resize", this.handleViewportResize);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+  }
+
+  private computeLayoutBounds(): void {
+    if (this.nodes.length === 0) {
+      this.mapBounds = { cx: 0.5, cy: 0.5, spanX: 1, spanY: 1 };
+      this.gridBounds = { cx: 0.5, cy: 0.5, spanX: 1, spanY: 1 };
+      return;
+    }
+
+    let minMapX = Infinity;
+    let maxMapX = -Infinity;
+    let minMapY = Infinity;
+    let maxMapY = -Infinity;
+    let minGridX = Infinity;
+    let maxGridX = -Infinity;
+    let minGridY = Infinity;
+    let maxGridY = -Infinity;
+
+    const halfMap = this.umapTileWorldSize * 0.5;
+    const halfGrid = this.gridTileWorldSize * 0.5;
+
+    for (const node of this.nodes) {
+      minMapX = Math.min(minMapX, node.umapX - halfMap);
+      maxMapX = Math.max(maxMapX, node.umapX + halfMap);
+      minMapY = Math.min(minMapY, node.umapY - halfMap);
+      maxMapY = Math.max(maxMapY, node.umapY + halfMap);
+
+      minGridX = Math.min(minGridX, node.gridX - halfGrid);
+      maxGridX = Math.max(maxGridX, node.gridX + halfGrid);
+      minGridY = Math.min(minGridY, node.gridY - halfGrid);
+      maxGridY = Math.max(maxGridY, node.gridY + halfGrid);
+    }
+
+    this.mapBounds = {
+      cx: (minMapX + maxMapX) * 0.5,
+      cy: (minMapY + maxMapY) * 0.5,
+      spanX: Math.max(this.umapTileWorldSize * 2, maxMapX - minMapX),
+      spanY: Math.max(this.umapTileWorldSize * 2, maxMapY - minMapY),
+    };
+
+    this.gridBounds = {
+      cx: (minGridX + maxGridX) * 0.5,
+      cy: (minGridY + maxGridY) * 0.5,
+      spanX: Math.max(this.gridTileWorldSize * 2, maxGridX - minGridX),
+      spanY: Math.max(this.gridTileWorldSize * 2, maxGridY - minGridY),
+    };
+  }
+
+  private getViewportFrame(): {
+    originX: number;
+    originY: number;
+    availW: number;
+    availH: number;
+  } {
+    const padX = clamp(this.cssWidth * 0.035, 10, 28);
+    const padTop = clamp(this.cssHeight * 0.03, 10, 24);
+    const hudReserve = this.cssHeight < 420 ? 48 : this.cssWidth <= 640 ? 48 : 52;
+    const availW = Math.max(80, this.cssWidth - padX * 2);
+    const availH = Math.max(80, this.cssHeight - padTop - hudReserve);
+    return {
+      originX: this.cssWidth * 0.5,
+      originY: padTop + availH * 0.5,
+      availW,
+      availH,
+    };
+  }
+
+  private getBlendedBounds(blend = this.blend): LayoutBounds {
+    return {
+      cx: this.mapBounds.cx * (1 - blend) + this.gridBounds.cx * blend,
+      cy: this.mapBounds.cy * (1 - blend) + this.gridBounds.cy * blend,
+      spanX: this.mapBounds.spanX * (1 - blend) + this.gridBounds.spanX * blend,
+      spanY: this.mapBounds.spanY * (1 - blend) + this.gridBounds.spanY * blend,
+    };
   }
 
   private resetPointerState(): void {
@@ -284,23 +377,29 @@ export class CanvasMap {
     this.requestRender();
   }
 
-  private getBaseScale(): number {
-    return Math.max(120, Math.min(this.cssWidth, this.cssHeight) * 0.9);
+  private getBaseScale(blend = this.blend): number {
+    const { availW, availH } = this.getViewportFrame();
+    const bounds = this.getBlendedBounds(blend);
+    return Math.max(80, Math.min(availW / bounds.spanX, availH / bounds.spanY));
   }
 
   private worldToScreen(wx: number, wy: number): { sx: number; sy: number } {
+    const { originX, originY } = this.getViewportFrame();
+    const bounds = this.getBlendedBounds();
     const scale = this.getBaseScale() * this.zoom;
     return {
-      sx: this.cssWidth * 0.5 + (wx - 0.5) * scale + this.panX,
-      sy: this.cssHeight * 0.5 + (wy - 0.5) * scale + this.panY,
+      sx: originX + (wx - bounds.cx) * scale + this.panX,
+      sy: originY + (wy - bounds.cy) * scale + this.panY,
     };
   }
 
   private screenToWorld(sx: number, sy: number): { wx: number; wy: number } {
+    const { originX, originY } = this.getViewportFrame();
+    const bounds = this.getBlendedBounds();
     const scale = this.getBaseScale() * this.zoom;
     return {
-      wx: 0.5 + (sx - this.cssWidth * 0.5 - this.panX) / scale,
-      wy: 0.5 + (sy - this.cssHeight * 0.5 - this.panY) / scale,
+      wx: bounds.cx + (sx - originX - this.panX) / scale,
+      wy: bounds.cy + (sy - originY - this.panY) / scale,
     };
   }
 
@@ -313,9 +412,11 @@ export class CanvasMap {
 
     const { wx, wy } = this.screenToWorld(cx, cy);
     this.zoom = nextZoom;
+    const { originX, originY } = this.getViewportFrame();
+    const bounds = this.getBlendedBounds();
     const scale = this.getBaseScale() * this.zoom;
-    this.panX = cx - this.cssWidth * 0.5 - (wx - 0.5) * scale;
-    this.panY = cy - this.cssHeight * 0.5 - (wy - 0.5) * scale;
+    this.panX = cx - originX - (wx - bounds.cx) * scale;
+    this.panY = cy - originY - (wy - bounds.cy) * scale;
     this.camAnim = null;
     this.updateZoomReadout();
     this.requestRender();
@@ -326,7 +427,11 @@ export class CanvasMap {
   }
 
   private updateCanvasSize(): void {
-    const rect = this.canvas.getBoundingClientRect();
+    const target = this.canvas.parentElement ?? this.canvas;
+    const rect = target.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) {
+      return;
+    }
     const width = Math.max(1, Math.round(rect.width));
     const height = Math.max(1, Math.round(rect.height));
     const dpr = Math.max(1, window.devicePixelRatio || 1);
@@ -346,9 +451,15 @@ export class CanvasMap {
 
   private bindEvents(): void {
     window.addEventListener("blur", this.handleWindowBlur);
+    window.addEventListener("resize", this.handleViewportResize);
+    window.visualViewport?.addEventListener("resize", this.handleViewportResize);
 
     this.canvas.addEventListener("pointerdown", (e) => {
       if (!this.active || this.isModalOpen() || e.button !== 0) return;
+      this.onInteract?.();
+      if (e.pointerType === "touch") {
+        this.clearHover();
+      }
       this.pendingClick = null;
       try {
         this.canvas.setPointerCapture(e.pointerId);
@@ -433,7 +544,7 @@ export class CanvasMap {
         return;
       }
 
-      if (this.activePointers.size === 0) {
+      if (e.pointerType !== "touch" && this.activePointers.size === 0) {
         this.updateHoverAt(x, y);
       }
     });
@@ -662,8 +773,8 @@ export class CanvasMap {
       this.lastPreviewId = matrix.id;
       this.hoverIdEl.textContent = matrix.id;
       this.hoverKindEl.textContent = matrix.kind;
-      this.hoverStatsEl.textContent = `${formatInteger(matrix.nrows)}×${formatInteger(matrix.ncols)} · ${formatCompact(matrix.nnz)} NNZ`;
-      this.hoverLccEl.textContent = `LCC: ${formatCompact(matrix.vLcc)} V / ${formatCompact(matrix.eLcc)} E`;
+      this.hoverStatsEl.textContent = `${formatInteger(matrix.nrows)} × ${formatInteger(matrix.ncols)} · ${formatCompact(matrix.nnz)} NNZ`;
+      this.hoverPropsEl.textContent = formatMatrixProperties(matrix);
 
       this.hoverThumbCtx.fillStyle = "#0b0f17";
       this.hoverThumbCtx.fillRect(0, 0, 96, 96);
@@ -752,27 +863,24 @@ export class CanvasMap {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // Background matching #0b0f17
+    // Background matching #0b0f17 so dark matrix tiles blend seamlessly into deep space
     ctx.fillStyle = "#0b0f17";
     ctx.fillRect(0, 0, this.cssWidth, this.cssHeight);
-
-    // Subtle spatial grid framing at low opacity
-    this.drawBackgroundFrame(ctx);
 
     if (!this.atlas || this.nodes.length === 0) return;
 
     const hoveredNode = this.hoveredId ? this.nodeById.get(this.hoveredId) ?? null : null;
-    const neighborScores = new Map<string, number>();
+    const neighborIds = new Set<string>();
     if (hoveredNode) {
       for (const sim of hoveredNode.matrix.topSimilar) {
-        neighborScores.set(sim.id, sim.score);
+        neighborIds.add(sim.id);
       }
     }
 
     const pad = 40;
     // Pass 1: Non-highlighted tiles
     for (const node of this.nodes) {
-      if (hoveredNode && (node === hoveredNode || neighborScores.has(node.matrix.id))) {
+      if (hoveredNode && (node === hoveredNode || neighborIds.has(node.matrix.id))) {
         continue;
       }
       const { sx, sy, sizePx } = this.getNodeGeometry(node);
@@ -786,11 +894,11 @@ export class CanvasMap {
         continue;
       }
 
-      const alpha = !node.matched ? 0.14 : hoveredNode ? 0.42 : 0.94;
-      this.drawTileBox(ctx, node, sx, sy, sizePx, alpha, "rgba(148, 163, 184, 0.24)", 1);
+      const alpha = !node.matched ? 0.12 : hoveredNode ? 0.36 : 0.96;
+      this.drawTileBox(ctx, node, sx, sy, sizePx, alpha, "rgba(148, 163, 184, 0.14)", 1);
     }
 
-    // Pass 2: Hover Top-8 glowing links + neighbor tiles + hovered tile
+    // Pass 2: Hover visual-similarity links + neighbor tiles + hovered tile
     if (hoveredNode) {
       const hoveredGeom = this.getNodeGeometry(hoveredNode);
       this.drawSimilarLinks(ctx, hoveredNode, hoveredGeom);
@@ -807,9 +915,6 @@ export class CanvasMap {
           geom.sy - half <= this.cssHeight + pad
         ) {
           this.drawTileBox(ctx, neighbor, geom.sx, geom.sy, geom.sizePx, 1, "#f59e0b", 2);
-          if (geom.sizePx >= 34) {
-            this.drawScorePill(ctx, geom.sx, geom.sy + geom.sizePx * 0.5 + 10, sim.score.toFixed(2));
-          }
         }
       }
 
@@ -853,30 +958,6 @@ export class CanvasMap {
         ctx.restore();
       }
     }
-  }
-
-  private drawBackgroundFrame(ctx: CanvasRenderingContext2D): void {
-    const topLeft = this.worldToScreen(0, 0);
-    const botRight = this.worldToScreen(1, 1);
-    const w = botRight.sx - topLeft.sx;
-    const h = botRight.sy - topLeft.sy;
-
-    ctx.save();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(topLeft.sx, topLeft.sy, w, h);
-
-    const step = 0.25;
-    for (let u = step; u < 1; u += step) {
-      const p = this.worldToScreen(u, u);
-      ctx.beginPath();
-      ctx.moveTo(p.sx, topLeft.sy);
-      ctx.lineTo(p.sx, botRight.sy);
-      ctx.moveTo(topLeft.sx, p.sy);
-      ctx.lineTo(botRight.sx, p.sy);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 
   private drawTileBox(
@@ -941,32 +1022,6 @@ export class CanvasMap {
       ctx.stroke();
     });
 
-    ctx.restore();
-  }
-
-  private drawScorePill(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    text: string,
-  ): void {
-    ctx.save();
-    ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
-    const textW = ctx.measureText(text).width;
-    const pillW = textW + 10;
-    const pillH = 16;
-    ctx.fillStyle = "rgba(11, 15, 23, 0.88)";
-    ctx.strokeStyle = "rgba(245, 158, 11, 0.85)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(cx - pillW * 0.5, cy - pillH * 0.5, pillW, pillH, 4);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#fde68a";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, cx, cy + 0.5);
     ctx.restore();
   }
 }
