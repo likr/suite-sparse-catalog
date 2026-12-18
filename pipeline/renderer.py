@@ -1,10 +1,13 @@
-"""Self-contained Numba @njit 3-layer asinh/mid-rank CDF perceptual graph renderer + WebP export."""
+"""3-layer asinh/mid-rank CDF perceptual graph renderer (Rust GPU default + Numba reference) + WebP export."""
 
 from __future__ import annotations
 
 import gc
+import json
 import math
 import os
+import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
@@ -12,6 +15,13 @@ from typing import Any, Iterator
 import numba
 import numpy as np
 from PIL import Image
+
+EGRAPH_RENDER_BIN = Path(
+    os.environ.get(
+        "EGRAPH_RENDER_BIN",
+        "/Users/likr/egraph-next/target/release/egraph_render",
+    )
+)
 
 _LAB_EPS = 216.0 / 24389.0  # (6 / 29)^3
 _LAB_KAPPA = 24389.0 / 27.0  # (29 / 3)^3
@@ -1490,9 +1500,135 @@ def composite_3layer_perceptual(
     return out_rgb, stats
 
 
-def render_graph_webp(
-    coords_f32: np.ndarray,
-    lcc_edges: np.ndarray,
+def render_graph_webp_gpu(
+    edges_bin_path: Path,
+    coords_npy_path: Path,
+    full_webp_path: Path,
+    thumb_webp_path: Path,
+    *,
+    size: int = 2048,
+    thumb_size: int = 256,
+    bg_hex: str = "#0b0f17",
+    beta: float = 0.4,
+    c0: float = 10.0,
+    top_k_rare: int = 2000,
+    jnd_min: float = 6.0,
+    chroma_floor: float = 0.0,
+    node_radius: float = 0.72,
+    edge_weight: float = 1.0,
+    frame_quantile: float = 0.998,
+    pad_frac: float = 0.04,
+    webp_quality: int = 85,
+    thumb_webp_quality: int = 84,
+    webp_method: int = 6,
+    backend: str = "gpu",
+    render_bin: Path | None = None,
+    timeout_s: float = 600.0,
+) -> dict[str, Any]:
+    """
+    Invoke the Rust-native `egraph_render` GPU (`wgpu`) or CPU binary directly on a V1 edge
+    list `.bin` and `(V, 2)` `.npy` coordinate file, writing full and thumbnail WebP outputs
+    atomically with zero intermediate Python/Numba rasterization or silent fallbacks.
+    """
+    if backend not in ("gpu", "cpu"):
+        raise ValueError(f"Unsupported egraph_render backend: {backend!r} (expected 'gpu' or 'cpu')")
+    if int(size) < 1:
+        raise ValueError(f"size must be >= 1, got {size}")
+    if int(thumb_size) < 1:
+        raise ValueError(f"thumb_size must be >= 1, got {thumb_size}")
+    if not (0 <= int(webp_quality) <= 100):
+        raise ValueError(f"webp_quality must be in 0..=100, got {webp_quality}")
+    if not (0 <= int(thumb_webp_quality) <= 100):
+        raise ValueError(f"thumb_webp_quality must be in 0..=100, got {thumb_webp_quality}")
+    if not (0 <= int(webp_method) <= 6):
+        raise ValueError(f"webp_method must be in 0..=6, got {webp_method}")
+    binary = Path(render_bin) if render_bin is not None else EGRAPH_RENDER_BIN
+    if not binary.is_file():
+        raise FileNotFoundError(
+            f"Rust renderer binary not found at {binary}; build with "
+            "`cargo build --release -p egraph-next-render --bin egraph_render`"
+        )
+
+    full_path = Path(full_webp_path)
+    thumb_path = Path(thumb_webp_path)
+    full_path.parent.mkdir(parents=True, exist_ok=True)
+    thumb_path.parent.mkdir(parents=True, exist_ok=True)
+
+    cmd = [
+        str(binary),
+        "--backend",
+        backend,
+        "--edges-bin",
+        str(edges_bin_path),
+        "--coords-npy",
+        str(coords_npy_path),
+        "--size",
+        str(int(size)),
+        "--thumb-size",
+        str(int(thumb_size)),
+        "--bg-hex",
+        str(bg_hex),
+        "--beta",
+        repr(float(beta)),
+        "--c0",
+        repr(float(c0)),
+        "--top-k-rare",
+        str(int(top_k_rare)),
+        "--jnd-min",
+        repr(float(jnd_min)),
+        "--chroma-floor",
+        repr(float(chroma_floor)),
+        "--node-radius",
+        repr(float(node_radius)),
+        "--edge-weight",
+        repr(float(edge_weight)),
+        "--frame-quantile",
+        repr(float(frame_quantile)),
+        "--pad-frac",
+        repr(float(pad_frac)),
+        "--webp-quality",
+        str(int(webp_quality)),
+        "--thumb-webp-quality",
+        str(int(thumb_webp_quality)),
+        "--webp-method",
+        str(int(webp_method)),
+        "--out-full-webp",
+        str(full_path),
+        "--out-thumb-webp",
+        str(thumb_path),
+    ]
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        timeout=timeout_s,
+        check=False,
+    )
+    if proc.returncode != 0:
+        err_tail = (proc.stderr or proc.stdout or "").strip()[-800:]
+        raise RuntimeError(f"egraph_render ({backend}) failed with code {proc.returncode}: {err_tail}")
+
+    raw_out = proc.stdout.strip()
+    if not raw_out:
+        raise RuntimeError("egraph_render produced empty stdout; expected JSON render stats")
+    payload = json.loads(raw_out.splitlines()[-1])
+    return {
+        "u_canvas": float(payload["u_canvas"]),
+        "dr_rho": float(payload["dr_rho"]),
+        "clipped_outliers": int(payload["clipped_outliers"]),
+        "active_pixels": int(payload["active_pixels"]),
+        "rare_pixels": int(payload["rare_pixels"]),
+        "full_bytes": int(payload["full_bytes"]),
+        "thumb_bytes": int(payload["thumb_bytes"]),
+        "backend": str(payload.get("backend", f"rust-{backend}")),
+        "adapter": str(payload.get("adapter", "")),
+        "timings_ms": payload.get("timings_ms"),
+    }
+
+
+def _render_graph_webp_numba(
+    coords_f64: np.ndarray,
+    edges_arr: np.ndarray,
     full_webp_path: Path,
     thumb_webp_path: Path,
     *,
@@ -1510,22 +1646,7 @@ def render_graph_webp(
     pad_frac: float = 0.04,
     chunk_size: int = 1_000_000,
 ) -> dict[str, Any]:
-    """
-    Render a 3-layer asinh/mid-rank CDF perceptual dark-mode graph visualization in RAM
-    and export 2048x2048 full and 256x256 thumbnail WebP files atomically.
-    """
-    coords_f64 = np.ascontiguousarray(coords_f32, dtype=np.float64)
-    if coords_f64.ndim != 2 or coords_f64.shape[1] != 2 or coords_f64.shape[0] <= 0:
-        raise ValueError(f"Expected (V, 2) non-empty coords, got shape={coords_f64.shape}")
-
-    edges_arr = np.asarray(lcc_edges)
-    if edges_arr.ndim != 2 or edges_arr.shape[1] != 2:
-        raise ValueError(f"Expected (E, 2) lcc_edges, got shape={edges_arr.shape}")
-
-    finite = np.isfinite(coords_f64[:, 0]) & np.isfinite(coords_f64[:, 1])
-    if not np.any(finite):
-        raise ValueError("All coordinates are non-finite")
-
+    """Reference Numba @njit 3-layer perceptual renderer + Pillow WebP export."""
     v_lcc = int(coords_f64.shape[0])
     w = int(size)
     h = int(size)
@@ -1650,4 +1771,107 @@ def render_graph_webp(
         "rare_pixels": int(comp_stats["rare_pixels"]),
         "full_bytes": int(full_path.stat().st_size),
         "thumb_bytes": int(thumb_path.stat().st_size),
+        "backend": "numba-cpu",
     }
+
+
+def render_graph_webp(
+    coords_f32: np.ndarray,
+    lcc_edges: np.ndarray,
+    full_webp_path: Path,
+    thumb_webp_path: Path,
+    *,
+    size: int = 2048,
+    thumb_size: int = 256,
+    bg_hex: str = "#0b0f17",
+    beta: float = 0.4,
+    c0: float = 10.0,
+    top_k_rare: int = 2000,
+    jnd_min: float = 6.0,
+    chroma_floor: float = 0.0,
+    node_radius: float = 0.72,
+    edge_weight: float = 1.0,
+    frame_quantile: float = 0.998,
+    pad_frac: float = 0.04,
+    chunk_size: int = 1_000_000,
+    backend: str = "gpu",
+    render_bin: Path | None = None,
+) -> dict[str, Any]:
+    """
+    Render a 3-layer asinh/mid-rank CDF perceptual dark-mode graph visualization
+    and export full and thumbnail WebP files atomically.
+
+    Supported explicit backends (fail-fast, zero silent fallback):
+    - `"gpu"` (default): Rust-native `wgpu` GPU renderer (`egraph_render --backend gpu`)
+    - `"rust-cpu"`: Rust-native CPU reference (`egraph_render --backend cpu`)
+    - `"numba"`: Legacy Python/Numba reference implementation
+    """
+    if backend not in ("gpu", "rust-cpu", "numba"):
+        raise ValueError(
+            f"Unsupported render backend: {backend!r} (expected 'gpu', 'rust-cpu', or 'numba')"
+        )
+
+    coords_f64 = np.ascontiguousarray(coords_f32, dtype=np.float64)
+    if coords_f64.ndim != 2 or coords_f64.shape[1] != 2 or coords_f64.shape[0] <= 0:
+        raise ValueError(f"Expected (V, 2) non-empty coords, got shape={coords_f64.shape}")
+
+    edges_arr = np.asarray(lcc_edges)
+    if edges_arr.ndim != 2 or edges_arr.shape[1] != 2:
+        raise ValueError(f"Expected (E, 2) lcc_edges, got shape={edges_arr.shape}")
+
+    finite = np.isfinite(coords_f64[:, 0]) & np.isfinite(coords_f64[:, 1])
+    if not np.any(finite):
+        raise ValueError("All coordinates are non-finite")
+
+    if backend == "numba":
+        return _render_graph_webp_numba(
+            coords_f64,
+            edges_arr,
+            full_webp_path,
+            thumb_webp_path,
+            size=size,
+            thumb_size=thumb_size,
+            bg_hex=bg_hex,
+            beta=beta,
+            c0=c0,
+            top_k_rare=top_k_rare,
+            jnd_min=jnd_min,
+            chroma_floor=chroma_floor,
+            node_radius=node_radius,
+            edge_weight=edge_weight,
+            frame_quantile=frame_quantile,
+            pad_frac=pad_frac,
+            chunk_size=chunk_size,
+        )
+
+    from pipeline.mm_loader import write_edge_bin_v1
+
+    v_lcc = int(coords_f64.shape[0])
+    edges_u32 = np.ascontiguousarray(edges_arr, dtype=np.uint32)
+    rust_backend = "gpu" if backend == "gpu" else "cpu"
+    with tempfile.TemporaryDirectory(prefix="egraph_render_") as staging_dir:
+        staging = Path(staging_dir)
+        edges_bin = staging / "edges.bin"
+        coords_npy = staging / "coords.npy"
+        write_edge_bin_v1(edges_bin, v_lcc, edges_u32)
+        np.save(coords_npy, coords_f64)
+        return render_graph_webp_gpu(
+            edges_bin,
+            coords_npy,
+            full_webp_path,
+            thumb_webp_path,
+            size=size,
+            thumb_size=thumb_size,
+            bg_hex=bg_hex,
+            beta=beta,
+            c0=c0,
+            top_k_rare=top_k_rare,
+            jnd_min=jnd_min,
+            chroma_floor=chroma_floor,
+            node_radius=node_radius,
+            edge_weight=edge_weight,
+            frame_quantile=frame_quantile,
+            pad_frac=pad_frac,
+            backend=rust_backend,
+            render_bin=render_bin,
+        )

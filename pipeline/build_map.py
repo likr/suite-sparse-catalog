@@ -567,7 +567,7 @@ def build_catalog_payload(
             "failedCount": int(failed_count),
             "groupsCount": len({item.entry.group for item in rendered}),
             "kindsCount": len({item.entry.kind for item in rendered}),
-            "method": "RN-tsNET (Metal in-core, seed=42, iters=1000)",
+            "method": "DegTether Cauchy (Metal in-core, seed=42, iters=2000, k2=32, spring=0.18/q=2, coercive=0.04, lr_div=2.0, bridge-reattach=2.5/0.02, refine=2, wgpu render)",
             "embedding": "DINOv2 ViT-S/14 + D4 (8-way dihedral mean, 384-d L2)",
             "umapParams": {
                 "nNeighbors": int(eff_neighbors),

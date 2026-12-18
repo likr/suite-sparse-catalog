@@ -37,10 +37,15 @@ from pipeline.mm_loader import (
     parse_mtx_and_extract_lcc,
     write_edge_bin_v1,
 )
-from pipeline.renderer import render_graph_webp
+from pipeline.renderer import EGRAPH_RENDER_BIN, render_graph_webp_gpu
 from pipeline.ssstats import PILOT_IDS, MatrixEntry, load_ssstats
 
-METAL_BENCH_BIN = Path("/Users/likr/egraph-next/target/release/metal_ooc_bench")
+METAL_BENCH_BIN = Path(
+    os.environ.get(
+        "METAL_BENCH_BIN",
+        "/Users/likr/egraph-next/target/release/metal_ooc_bench",
+    )
+)
 
 WORK_DIR = _REPO_ROOT / "work"
 CACHE_CSV_PATH = WORK_DIR / "cache" / "ssstats.csv"
@@ -126,25 +131,40 @@ def _build_metal_cmd(bin_path: Path, coords_path: Path, telemetry_path: Path) ->
         "--residency",
         "in-core",
         "--method",
-        "rn-tsnet",
+        "deg-tether",
+        "--repulsion-kernel",
+        "cauchy",
+        "--anchor-pivots",
+        "0",
+        "--bsm-warm-iters",
+        "0",
+        "--dog-beta",
+        "0.0",
+        "--k2",
+        "32",
+        "--spring-1hop",
+        "0.18",
+        "--coercive-1hop",
+        "0.04",
+        "--tether-deg-exp",
+        "2.0",
+        "--lr-divisor",
+        "2.0",
         "--iters",
-        "1000",
+        "2000",
         "--seed",
         "42",
-        "--rntsnet-w2",
-        "0.25",
-        "--rntsnet-k2",
-        "32",
-        "--rntsnet-lr-floor",
-        "10.0",
-        "--rntsnet-warmup-steps",
-        "25",
-        "--rntsnet-max-step-norm",
+        "--bridge-reattach",
+        "--bridge-stretch-ratio",
+        "2.5",
+        "--bridge-max-scale-span-frac",
+        "0.02",
+        "--refine-rounds",
+        "2",
+        "--refine-fp-policy",
+        "density-capped",
+        "--refine-density-cap-mult",
         "2.0",
-        "--rntsnet-sampling",
-        "exact-first",
-        "--rntsnet-twohop-weighting",
-        "empirical-rw",
         "--graph-component-scope",
         "lcc",
         "--main-weight-format",
@@ -159,7 +179,7 @@ def _build_metal_cmd(bin_path: Path, coords_path: Path, telemetry_path: Path) ->
     ]
 
 
-def _process_single_matrix(entry: MatrixEntry) -> dict[str, Any]:
+def _process_single_matrix(entry: MatrixEntry, *, render_backend: str = "gpu") -> dict[str, Any]:
     t_total_start = time.perf_counter()
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     COORDS_DIR.mkdir(parents=True, exist_ok=True)
@@ -197,6 +217,9 @@ def _process_single_matrix(entry: MatrixEntry) -> dict[str, Any]:
                 mtx_path.unlink(missing_ok=True)
         e_lcc = int(lcc_edges.shape[0])
         write_edge_bin_v1(bin_path, v_lcc, lcc_edges)
+        # Release the Python edge array early; both metal_ooc_bench and egraph_render read bin_path directly.
+        del lcc_edges
+        lcc_edges = None
         t_parse = time.perf_counter() - t0
 
         t0 = time.perf_counter()
@@ -210,17 +233,14 @@ def _process_single_matrix(entry: MatrixEntry) -> dict[str, Any]:
             "NUMEXPR_NUM_THREADS",
         ):
             sub_env[var] = "1"
-        try:
-            proc = subprocess.run(
-                cmd,
-                env=sub_env,
-                capture_output=True,
-                text=True,
-                timeout=1800,
-                check=False,
-            )
-        finally:
-            bin_path.unlink(missing_ok=True)
+        proc = subprocess.run(
+            cmd,
+            env=sub_env,
+            capture_output=True,
+            text=True,
+            timeout=1800,
+            check=False,
+        )
         t_metal = time.perf_counter() - t0
 
         if proc.returncode != 0:
@@ -235,14 +255,20 @@ def _process_single_matrix(entry: MatrixEntry) -> dict[str, Any]:
             raise RuntimeError(f"coords shape mismatch: expected {(v_lcc, 2)}, got {coords.shape}")
         if not bool(np.all(np.isfinite(coords))):
             raise RuntimeError("coords contain non-finite values")
+        del coords
+        coords = None
 
         t0 = time.perf_counter()
-        render_stats = render_graph_webp(
-            coords,
-            lcc_edges,
-            full_webp_path,
-            thumb_webp_path,
-        )
+        try:
+            render_stats = render_graph_webp_gpu(
+                bin_path,
+                coords_path,
+                full_webp_path,
+                thumb_webp_path,
+                backend=render_backend,
+            )
+        finally:
+            bin_path.unlink(missing_ok=True)
         t_render = time.perf_counter() - t0
 
         telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
@@ -251,6 +277,7 @@ def _process_single_matrix(entry: MatrixEntry) -> dict[str, Any]:
             "prep_ms": float(telemetry.get("prep_ms", 0.0)),
             "gpu_pack_ms": float(telemetry.get("gpu_pack_ms", 0.0)),
             "opt_ms": float(telemetry.get("opt_ms", 0.0)),
+            "refine_ms": float(telemetry.get("refine_ms", 0.0)),
             "total_ms": float(telemetry.get("total_ms", 0.0)),
             "peak_host_prep_bytes": int(telemetry.get("peak_host_prep_bytes", 0)),
             "metal_allocated_bytes": int(telemetry.get("metal_allocated_bytes", 0)),
@@ -289,6 +316,8 @@ def _process_single_matrix(entry: MatrixEntry) -> dict[str, Any]:
                 "rare_pixels": int(render_stats["rare_pixels"]),
                 "full_bytes": int(render_stats["full_bytes"]),
                 "thumb_bytes": int(render_stats["thumb_bytes"]),
+                "backend": str(render_stats.get("backend", f"rust-{render_backend}")),
+                "timings_ms": render_stats.get("timings_ms"),
             },
         }
     except SkipMatrixError as exc:
@@ -415,6 +444,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=3.0,
         help="Abort cleanly with exit code 2 if free disk space drops below this threshold (GiB).",
     )
+    parser.add_argument(
+        "--render-backend",
+        choices=("gpu", "cpu"),
+        default="gpu",
+        help="Rust egraph_render backend (`gpu` via wgpu default, or `cpu` reference).",
+    )
     return parser.parse_args(argv)
 
 
@@ -426,6 +461,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if not METAL_BENCH_BIN.is_file():
         print(f"metal_ooc_bench binary not found at {METAL_BENCH_BIN}", file=sys.stderr)
+        return 1
+
+    if not EGRAPH_RENDER_BIN.is_file():
+        print(f"egraph_render binary not found at {EGRAPH_RENDER_BIN}", file=sys.stderr)
         return 1
 
     all_entries = load_ssstats(CACHE_CSV_PATH, refresh=args.refresh_ssstats)
@@ -471,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
             f"(nrows={entry.nrows}, nnz={entry.nnz}) ...",
             flush=True,
         )
-        record = _process_single_matrix(entry)
+        record = _process_single_matrix(entry, render_backend=args.render_backend)
         _append_manifest(MANIFEST_PATH, record)
 
         status = record["status"]
