@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuiteSparse Visual Catalog</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f17'/%3E%3Ccircle cx='10' cy='11' r='3' fill='%2338bdf8'/%3E%3Ccircle cx='22' cy='10' r='2.5' fill='%23f59e0b'/%3E%3Ccircle cx='16' cy='22' r='3' fill='%2338bdf8'/%3E%3Cpath d='M10 11 L22 10 L16 22 Z' fill='none' stroke='%2394a3b8' stroke-width='1.5'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Visual catalog of 330 square matrices (1M–10M NNZ) from the SuiteSparse Matrix Collection laid out with RN-tsNET on Metal and organized by DINOv2 D4 visual similarity."
+    />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-header">
+        <div class="header-title-row">
+          <div class="brand">
+            <h1 class="brand-title">SuiteSparse Visual Catalog</h1>
+            <p id="header-subtitle" class="brand-subtitle">
+              330 Square Matrices (1M–10M NNZ) · RN-tsNET Metal Layouts · DINOv2 ViT-S/14 Similarity Map
+            </p>
+          </div>
+          <div class="header-meta">
+            <span id="count-indicator" class="count-pill" aria-live="polite">Loading catalog…</span>
+            <button type="button" id="reset-view-btn" class="btn btn-secondary">Reset View</button>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="view-tabs" role="group" aria-label="View mode">
+            <button type="button" class="view-tab is-active" data-view="map" aria-pressed="true">
+              UMAP Map
+            </button>
+            <button type="button" class="view-tab" data-view="grid" aria-pressed="false">
+              Grid
+            </button>
+            <button type="button" class="view-tab" data-view="cards" aria-pressed="false">
+              Cards
+            </button>
+          </div>
+
+          <div class="filters-group">
+            <label class="sr-only" for="search-input">Search matrices</label>
+            <input
+              id="search-input"
+              class="control-input search-input"
+              type="search"
+              placeholder="Search by name, group, or problem kind..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+
+            <label class="sr-only" for="kind-filter">Filter by problem kind</label>
+            <select id="kind-filter" class="control-select" aria-label="Filter by problem kind">
+              <option value="">All Kinds</option>
+            </select>
+
+            <label class="sr-only" for="group-filter">Filter by matrix group</label>
+            <select id="group-filter" class="control-select" aria-label="Filter by matrix group">
+              <option value="">All Groups</option>
+            </select>
+
+            <label class="sr-only" for="sort-select">Sort matrices</label>
+            <select id="sort-select" class="control-select" aria-label="Sort matrices">
+              <option value="name-asc">Name (A–Z)</option>
+              <option value="nnz-desc">NNZ (High–Low)</option>
+              <option value="nnz-asc">NNZ (Low–High)</option>
+              <option value="nodes-desc">Nodes (High–Low)</option>
+              <option value="nodes-asc">Nodes (Low–High)</option>
+              <option value="opt-asc">Layout Time (Fast–Slow)</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-stage">
+        <div id="status-banner" class="status-banner" role="status" hidden></div>
+
+        <section id="map-section" class="map-section" aria-label="Spatial network map">
+          <canvas
+            id="map-canvas"
+            class="map-canvas"
+            tabindex="0"
+            aria-label="Interactive SuiteSparse UMAP and Grid visual map. Drag to pan, scroll to zoom, hover to inspect Top-8 similar graphs, click to open details."
+          ></canvas>
+
+          <div class="map-hud" aria-hidden="true">
+            <span id="zoom-readout" class="hud-chip">1.0×</span>
+            <span class="hud-chip hud-hint">Drag to pan · Scroll to zoom · Hover for Top-8 links · Click for 2048px</span>
+          </div>
+
+          <div id="map-empty" class="empty-state map-empty" hidden>
+            No matrices match the active search or filters.
+          </div>
+
+          <aside id="hover-preview" class="hover-preview" hidden aria-hidden="true">
+            <canvas id="hover-preview-canvas" class="hover-preview-thumb" width="96" height="96"></canvas>
+            <div class="hover-preview-body">
+              <div id="hover-preview-id" class="hover-preview-id"></div>
+              <div id="hover-preview-kind" class="hover-preview-kind"></div>
+              <div id="hover-preview-stats" class="hover-preview-stats"></div>
+              <div id="hover-preview-lcc" class="hover-preview-stats"></div>
+            </div>
+          </aside>
+        </section>
+
+        <section id="cards-section" class="cards-section" aria-label="Matrix cards catalog" hidden>
+          <div id="cards-grid" class="cards-grid"></div>
+          <div id="cards-empty" class="empty-state" hidden>
+            No matrices match the active search or filters.
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="detail-dialog" class="detail-dialog" closedby="any" aria-labelledby="detail-title">
+      <div class="detail-shell">
+        <header class="detail-header">
+          <div class="detail-title-wrap">
+            <h1 id="detail-title" class="detail-title"></h1>
+            <span id="detail-kind-badge" class="kind-badge"></span>
+          </div>
+          <div class="detail-header-actions">
+            <button type="button" id="detail-locate-btn" class="btn btn-primary">
+              Locate on Map
+            </button>
+            <a
+              id="detail-suitesparse-link"
+              class="btn btn-secondary"
+              href="https://sparse.tamu.edu/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open on SuiteSparse
+            </a>
+            <button type="button" id="detail-close-btn" class="btn btn-ghost" aria-label="Close modal">
+              Close
+            </button>
+          </div>
+        </header>
+
+        <div class="detail-body">
+          <div class="viewer-column">
+            <div class="viewer-toolbar">
+              <span class="viewer-label">2048×2048 RN-tsNET Render</span>
+              <div class="viewer-controls">
+                <button type="button" id="viewer-zoom-out" class="btn btn-icon" aria-label="Zoom out">
+                  −
+                </button>
+                <span id="viewer-zoom-readout" class="viewer-zoom-readout">100%</span>
+                <button type="button" id="viewer-zoom-in" class="btn btn-icon" aria-label="Zoom in">
+                  +
+                </button>
+                <button type="button" id="viewer-zoom-reset" class="btn btn-secondary btn-sm">
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div id="viewer-stage" class="viewer-stage">
+              <div id="viewer-loading" class="viewer-loading" aria-live="polite" hidden>
+                Loading 2048×2048 WebP…
+              </div>
+              <img id="detail-full-img" class="viewer-img" alt="" draggable="false" />
+            </div>
+          </div>
+
+          <aside class="meta-column">
+            <section class="meta-section">
+              <h2 class="meta-heading">Matrix &amp; LCC Statistics</h2>
+              <dl id="detail-meta-grid" class="meta-dl"></dl>
+            </section>
+
+            <section class="meta-section">
+              <h2 class="meta-heading">RN-tsNET Metal Telemetry</h2>
+              <dl id="detail-telemetry-grid" class="meta-dl"></dl>
+            </section>
+
+            <section class="meta-section">
+              <h2 class="meta-heading">Visually Similar Networks (Top 8)</h2>
+              <div id="detail-similar-list" class="similar-grid"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

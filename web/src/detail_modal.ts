@@ -1,0 +1,375 @@
+import { SpriteAtlas } from "./atlas.ts";
+import { assetUrl, formatDurationMs, formatInteger } from "./state.ts";
+import type { CatalogMatrix } from "./types.ts";
+
+export interface DetailModalOptions {
+  dialog: HTMLDialogElement;
+  titleEl: HTMLElement;
+  kindBadgeEl: HTMLElement;
+  locateBtn: HTMLButtonElement;
+  suiteSparseLink: HTMLAnchorElement;
+  closeBtn: HTMLButtonElement;
+  viewerStage: HTMLElement;
+  viewerLoading: HTMLElement;
+  fullImg: HTMLImageElement;
+  zoomInBtn: HTMLButtonElement;
+  zoomOutBtn: HTMLButtonElement;
+  zoomResetBtn: HTMLButtonElement;
+  zoomReadoutEl: HTMLElement;
+  metaGridEl: HTMLElement;
+  telemetryGridEl: HTMLElement;
+  similarListEl: HTMLElement;
+  onSelectSimilar: (matrix: CatalogMatrix) => void;
+  onLocateOnMap: (matrix: CatalogMatrix) => void;
+  onUserClose: () => void;
+}
+
+const MIN_VIEWER_SCALE = 1;
+const MAX_VIEWER_SCALE = 10;
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+export class DetailModal {
+  private readonly opts: DetailModalOptions;
+  private matrixById = new Map<string, CatalogMatrix>();
+  private atlas: SpriteAtlas | null = null;
+  private currentMatrix: CatalogMatrix | null = null;
+  private suppressNextCloseCallback = false;
+
+  private viewerScale = 1;
+  private viewerTx = 0;
+  private viewerTy = 0;
+  private dragging = false;
+  private dragPointerId: number | null = null;
+  private dragLastX = 0;
+  private dragLastY = 0;
+
+  constructor(options: DetailModalOptions) {
+    this.opts = options;
+    this.bindEvents();
+  }
+
+  get isOpen(): boolean {
+    return this.opts.dialog.open;
+  }
+
+  setCatalog(matrices: readonly CatalogMatrix[], atlas: SpriteAtlas): void {
+    this.atlas = atlas;
+    this.matrixById.clear();
+    for (const m of matrices) {
+      this.matrixById.set(m.id, m);
+    }
+  }
+
+  open(matrix: CatalogMatrix): void {
+    const switching = this.currentMatrix?.id !== matrix.id;
+    this.currentMatrix = matrix;
+
+    if (switching) {
+      this.resetViewerTransform();
+      this.renderMatrixDetails(matrix);
+    }
+
+    if (!this.opts.dialog.open) {
+      this.opts.dialog.showModal();
+    }
+  }
+
+  closeSilently(): void {
+    this.currentMatrix = null;
+    if (this.opts.dialog.open) {
+      this.suppressNextCloseCallback = true;
+      this.opts.dialog.close();
+    }
+  }
+
+  private bindEvents(): void {
+    const {
+      dialog,
+      closeBtn,
+      locateBtn,
+      viewerStage,
+      fullImg,
+      viewerLoading,
+      zoomInBtn,
+      zoomOutBtn,
+      zoomResetBtn,
+    } = this.opts;
+
+    closeBtn.addEventListener("click", () => {
+      if (dialog.open) {
+        dialog.close("close-button");
+      }
+    });
+
+    locateBtn.addEventListener("click", () => {
+      const target = this.currentMatrix;
+      if (!target) return;
+      this.currentMatrix = null;
+      if (dialog.open) {
+        this.suppressNextCloseCallback = true;
+        dialog.close("locate");
+      }
+      this.opts.onLocateOnMap(target);
+    });
+
+    dialog.addEventListener("close", () => {
+      dialog.returnValue = "";
+      if (this.suppressNextCloseCallback) {
+        this.suppressNextCloseCallback = false;
+        return;
+      }
+      this.currentMatrix = null;
+      this.opts.onUserClose();
+    });
+
+    // Safari fallback for browsers without <dialog closedby="any">
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const isOutside = (e: PointerEvent) => {
+        const rect = dialog.getBoundingClientRect();
+        return (
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom
+        );
+      };
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = isOutside(e);
+      });
+      dialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && isOutside(e) && dialog.open) {
+          dialog.close("backdrop");
+        }
+        pressedOutside = false;
+      });
+    }
+
+    // 2048px WebP loading state guarded against stale matrix switches
+    fullImg.addEventListener("load", () => {
+      if (this.currentMatrix && fullImg.dataset.matrixId === this.currentMatrix.id) {
+        viewerLoading.hidden = true;
+      }
+    });
+    fullImg.addEventListener("error", () => {
+      if (this.currentMatrix && fullImg.dataset.matrixId === this.currentMatrix.id) {
+        viewerLoading.textContent = "Failed to load 2048×2048 WebP.";
+        viewerLoading.hidden = false;
+      }
+    });
+
+    // Viewer zoom buttons
+    zoomInBtn.addEventListener("click", () => this.zoomViewerBy(1.35));
+    zoomOutBtn.addEventListener("click", () => this.zoomViewerBy(1 / 1.35));
+    zoomResetBtn.addEventListener("click", () => this.resetViewerTransform());
+
+    // Viewer drag pan & wheel zoom
+    viewerStage.style.touchAction = "none";
+    viewerStage.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      viewerStage.setPointerCapture(e.pointerId);
+      this.dragging = true;
+      this.dragPointerId = e.pointerId;
+      this.dragLastX = e.clientX;
+      this.dragLastY = e.clientY;
+      viewerStage.classList.add("is-dragging");
+    });
+
+    viewerStage.addEventListener("pointermove", (e) => {
+      if (!this.dragging || this.dragPointerId !== e.pointerId) return;
+      const dx = e.clientX - this.dragLastX;
+      const dy = e.clientY - this.dragLastY;
+      this.dragLastX = e.clientX;
+      this.dragLastY = e.clientY;
+      this.viewerTx += dx;
+      this.viewerTy += dy;
+      this.applyViewerTransform();
+    });
+
+    const endDrag = (e: PointerEvent) => {
+      if (this.dragPointerId !== e.pointerId) return;
+      this.dragging = false;
+      this.dragPointerId = null;
+      viewerStage.classList.remove("is-dragging");
+    };
+    viewerStage.addEventListener("pointerup", endDrag);
+    viewerStage.addEventListener("pointercancel", endDrag);
+
+    viewerStage.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 120 : e.deltaY;
+        const factor = Math.exp(-delta * 0.002);
+        const rect = viewerStage.getBoundingClientRect();
+        const cx = e.clientX - (rect.left + rect.width * 0.5);
+        const cy = e.clientY - (rect.top + rect.height * 0.5);
+        this.zoomViewerAt(factor, cx, cy);
+      },
+      { passive: false },
+    );
+
+    viewerStage.addEventListener("dblclick", () => {
+      if (this.viewerScale > 1.05) {
+        this.resetViewerTransform();
+      } else {
+        this.zoomViewerBy(2.5);
+      }
+    });
+  }
+
+  private zoomViewerBy(factor: number): void {
+    this.zoomViewerAt(factor, 0, 0);
+  }
+
+  private zoomViewerAt(factor: number, offsetX: number, offsetY: number): void {
+    const nextScale = clamp(this.viewerScale * factor, MIN_VIEWER_SCALE, MAX_VIEWER_SCALE);
+    if (Math.abs(nextScale - this.viewerScale) < 1e-4) return;
+    const ratio = nextScale / this.viewerScale;
+    this.viewerTx = offsetX - (offsetX - this.viewerTx) * ratio;
+    this.viewerTy = offsetY - (offsetY - this.viewerTy) * ratio;
+    this.viewerScale = nextScale;
+    if (this.viewerScale <= 1.001) {
+      this.viewerScale = 1;
+      this.viewerTx = 0;
+      this.viewerTy = 0;
+    }
+    this.applyViewerTransform();
+  }
+
+  private resetViewerTransform(): void {
+    this.viewerScale = 1;
+    this.viewerTx = 0;
+    this.viewerTy = 0;
+    this.applyViewerTransform();
+  }
+
+  private applyViewerTransform(): void {
+    this.opts.fullImg.style.transform = `translate3d(${this.viewerTx.toFixed(1)}px, ${this.viewerTy.toFixed(1)}px, 0) scale(${this.viewerScale.toFixed(4)})`;
+    this.opts.zoomReadoutEl.textContent = `${Math.round(this.viewerScale * 100)}%`;
+  }
+
+  private renderMatrixDetails(matrix: CatalogMatrix): void {
+    this.opts.titleEl.textContent = matrix.id;
+    this.opts.kindBadgeEl.textContent = matrix.kind;
+    this.opts.suiteSparseLink.href = matrix.suiteSparseUrl;
+
+    const fullSrc = assetUrl(matrix.fullUrl);
+    this.opts.viewerLoading.textContent = "Loading 2048×2048 WebP…";
+    this.opts.viewerLoading.hidden = false;
+    this.opts.fullImg.dataset.matrixId = matrix.id;
+    this.opts.fullImg.alt = `${matrix.id} (${matrix.kind}) 2048×2048 RN-tsNET graph layout`;
+    this.opts.fullImg.src = fullSrc;
+    if (this.opts.fullImg.complete && this.opts.fullImg.naturalWidth > 0) {
+      this.opts.viewerLoading.hidden = true;
+    }
+
+    const flags: string[] = [];
+    if (matrix.isReal) flags.push("Real");
+    else flags.push("Complex");
+    if (matrix.isBinary) flags.push("Binary");
+    if (matrix.is2d3d) flags.push("2D/3D");
+    if (matrix.isSpd) flags.push("SPD");
+
+    this.renderKeyValues(this.opts.metaGridEl, [
+      ["Matrix ID", matrix.id],
+      ["Group", matrix.group],
+      ["Kind", matrix.kind],
+      ["Dimensions", `${formatInteger(matrix.nrows)} × ${formatInteger(matrix.ncols)}`],
+      ["Raw NNZ", formatInteger(matrix.nnz)],
+      ["LCC Vertices", formatInteger(matrix.vLcc)],
+      ["LCC Edges", formatInteger(matrix.eLcc)],
+      ["Raw Components", formatInteger(matrix.rawComponents)],
+      ["Pattern Symmetry", `${(matrix.patternSymmetry * 100).toFixed(1)}%`],
+      ["Numeric Symmetry", `${(matrix.numericSymmetry * 100).toFixed(1)}%`],
+      ["Properties", flags.join(" · ")],
+    ]);
+
+    this.renderKeyValues(this.opts.telemetryGridEl, [
+      ["Method", `${matrix.layout.method} (${matrix.layout.backend})`],
+      ["Optimization Time", formatDurationMs(matrix.layout.optMs)],
+      ["Prep Time", formatDurationMs(matrix.layout.prepMs)],
+      ["Total Time", formatDurationMs(matrix.layout.totalMs)],
+      ["Peak Host RSS", `${matrix.layout.peakRssMb.toFixed(1)} MB`],
+      ["Metal Allocated", `${matrix.layout.metalAllocMb.toFixed(1)} MB`],
+    ]);
+
+    this.renderSimilarCards(matrix);
+  }
+
+  private renderKeyValues(container: HTMLElement, rows: ReadonlyArray<readonly [string, string]>): void {
+    const frag = document.createDocumentFragment();
+    for (const [label, value] of rows) {
+      const item = document.createElement("div");
+      item.className = "meta-item";
+
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+
+      item.append(dt, dd);
+      frag.appendChild(item);
+    }
+    container.replaceChildren(frag);
+  }
+
+  private renderSimilarCards(matrix: CatalogMatrix): void {
+    const frag = document.createDocumentFragment();
+
+    for (const sim of matrix.topSimilar) {
+      const neighbor = this.matrixById.get(sim.id);
+      if (!neighbor) continue;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "similar-card";
+      btn.addEventListener("click", () => {
+        this.opts.onSelectSimilar(neighbor);
+      });
+
+      const thumb = document.createElement("canvas");
+      thumb.className = "similar-thumb";
+      thumb.width = 96;
+      thumb.height = 96;
+      thumb.setAttribute("aria-hidden", "true");
+      const tCtx = thumb.getContext("2d");
+      if (tCtx) {
+        tCtx.fillStyle = "#0b0f17";
+        tCtx.fillRect(0, 0, 96, 96);
+        if (this.atlas) {
+          this.atlas.drawTile(tCtx, neighbor.atlasIndex, 0, 0, 96, 96);
+        }
+      }
+
+      const info = document.createElement("div");
+      info.className = "similar-info";
+
+      const name = document.createElement("div");
+      name.className = "similar-id";
+      name.textContent = neighbor.id;
+
+      const sub = document.createElement("div");
+      sub.className = "similar-sub";
+      sub.textContent = `cos ${sim.score.toFixed(4)} · ${neighbor.kind}`;
+
+      info.append(name, sub);
+      btn.append(thumb, info);
+      frag.appendChild(btn);
+    }
+
+    if (frag.childElementCount === 0) {
+      const empty = document.createElement("p");
+      empty.className = "similar-empty";
+      empty.textContent = "No visual neighbors available.";
+      this.opts.similarListEl.replaceChildren(empty);
+      return;
+    }
+
+    this.opts.similarListEl.replaceChildren(frag);
+  }
+}
