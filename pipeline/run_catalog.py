@@ -43,7 +43,7 @@ from pipeline.ssstats import PILOT_IDS, MatrixEntry, load_ssstats
 METAL_BENCH_BIN = Path(
     os.environ.get(
         "METAL_BENCH_BIN",
-        "/Users/likr/egraph-next/target/release/metal_ooc_bench",
+        str(Path.home() / "egraph-next" / "target" / "release" / "metal_ooc_bench"),
     )
 )
 

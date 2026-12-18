@@ -19,7 +19,7 @@ from PIL import Image
 EGRAPH_RENDER_BIN = Path(
     os.environ.get(
         "EGRAPH_RENDER_BIN",
-        "/Users/likr/egraph-next/target/release/egraph_render",
+        str(Path.home() / "egraph-next" / "target" / "release" / "egraph_render"),
     )
 )
 

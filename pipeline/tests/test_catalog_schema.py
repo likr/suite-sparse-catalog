@@ -205,7 +205,7 @@ def test_synthetic_catalog_schema_validation() -> None:
 
 
 def test_live_catalog_json_if_present() -> None:
-    web_public = Path("/Users/likr/suite-sparse-catalog/web/public")
+    web_public = Path(__file__).resolve().parents[2] / "web" / "public"
     catalog_path = web_public / "data" / "catalog.json"
     if not catalog_path.is_file():
         pytest.skip("web/public/data/catalog.json not yet generated")

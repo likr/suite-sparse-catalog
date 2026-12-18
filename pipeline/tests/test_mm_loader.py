@@ -204,7 +204,7 @@ def test_ssstats_csv_parsing_and_square_1m_10m_filter(tmp_path: Path) -> None:
 
 
 def test_live_ssstats_cache_if_present() -> None:
-    live_csv = Path("/Users/likr/suite-sparse-catalog/work/cache/ssstats.csv")
+    live_csv = Path(__file__).resolve().parents[2] / "work" / "cache" / "ssstats.csv"
     if not live_csv.is_file():
         pytest.skip("work/cache/ssstats.csv not yet downloaded")
     entries = load_ssstats(live_csv, refresh=False)

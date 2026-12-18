@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 from pipeline.dinov2 import extract_d4_embedding, get_mps_device, load_dinov2_vits14
 
-WEIGHTS_PATH = Path("/Users/likr/suite-sparse-catalog/work/cache/dinov2_vits14_pretrain.pth")
+WEIGHTS_PATH = Path(__file__).resolve().parents[2] / "work" / "cache" / "dinov2_vits14_pretrain.pth"
 
 
 def _make_asymmetric_test_image(size: int = 256) -> Image.Image:

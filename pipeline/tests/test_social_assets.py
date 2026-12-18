@@ -114,7 +114,7 @@ def test_build_social_assets_synthetic_smoke(tmp_path: Path) -> None:
 
 
 def test_live_social_assets_if_present() -> None:
-    repo_root = Path("/Users/likr/suite-sparse-catalog")
+    repo_root = Path(__file__).resolve().parents[2]
     ogp_path = repo_root / "web" / "public" / "images" / "ogp.png"
     showcase_path = repo_root / "social" / "sns_grid_showcase.png"
     pure_path = repo_root / "social" / "sns_grid_pure.png"
