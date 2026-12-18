@@ -107,7 +107,10 @@ export class CanvasMap {
   private dragLastY = 0;
   private dragDistance = 0;
   private pinchLastDist = 0;
-  private pendingClickPos: { x: number; y: number } | null = null;
+  private pendingClick: { x: number; y: number } | null = null;
+  private readonly handleWindowBlur = (): void => {
+    this.resetPointerState();
+  };
 
   private rafId: number | null = null;
   private resizeObserver: ResizeObserver;
@@ -193,9 +196,7 @@ export class CanvasMap {
       this.requestRender();
     } else {
       this.clearHover();
-      this.activePointers.clear();
-      this.dragPointerId = null;
-      this.pendingClickPos = null;
+      this.resetPointerState();
     }
   }
 
@@ -254,10 +255,19 @@ export class CanvasMap {
 
   destroy(): void {
     this.resizeObserver.disconnect();
+    window.removeEventListener("blur", this.handleWindowBlur);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+  }
+
+  private resetPointerState(): void {
+    this.activePointers.clear();
+    this.dragPointerId = null;
+    this.dragDistance = 0;
+    this.pinchLastDist = 0;
+    this.pendingClick = null;
   }
 
   private animateCameraTo(toZoom: number, toPanX: number, toPanY: number, duration: number): void {
@@ -335,10 +345,16 @@ export class CanvasMap {
   }
 
   private bindEvents(): void {
+    window.addEventListener("blur", this.handleWindowBlur);
+
     this.canvas.addEventListener("pointerdown", (e) => {
-      if (!this.active || e.button !== 0) return;
-      this.pendingClickPos = null;
-      this.canvas.setPointerCapture(e.pointerId);
+      if (!this.active || this.isModalOpen() || e.button !== 0) return;
+      this.pendingClick = null;
+      try {
+        this.canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore synthetic or already-ended pointers that cannot be captured.
+      }
       const rect = this.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
@@ -355,16 +371,33 @@ export class CanvasMap {
       } else if (this.activePointers.size === 2) {
         this.dragPointerId = null;
         this.pinchLastDist = this.computePinchDistance();
+      } else {
+        this.dragPointerId = null;
       }
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
-      if (!this.active) return;
+      if (!this.active || this.isModalOpen()) return;
       const rect = this.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       this.pointerScreenX = x;
       this.pointerScreenY = y;
+
+      if (
+        e.pointerType === "mouse" &&
+        this.activePointers.has(e.pointerId) &&
+        (e.buttons & 1) === 0
+      ) {
+        this.activePointers.delete(e.pointerId);
+        if (this.dragPointerId === e.pointerId) {
+          this.dragPointerId = null;
+        }
+        if (this.activePointers.size < 2) {
+          this.pinchLastDist = 0;
+        }
+        this.pendingClick = null;
+      }
 
       if (this.activePointers.has(e.pointerId)) {
         this.activePointers.set(e.pointerId, { x, y });
@@ -406,6 +439,10 @@ export class CanvasMap {
     });
 
     const handlePointerUpOrCancel = (e: PointerEvent, isCancel: boolean) => {
+      if (!this.activePointers.has(e.pointerId)) {
+        return;
+      }
+
       const rect = this.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
@@ -417,8 +454,11 @@ export class CanvasMap {
         );
       }
 
+      const insideCanvas = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height;
       const wasSingleClick =
         !isCancel &&
+        !this.isModalOpen() &&
+        insideCanvas &&
         this.dragPointerId === e.pointerId &&
         this.activePointers.size === 1 &&
         this.dragDistance < 6 &&
@@ -434,15 +474,27 @@ export class CanvasMap {
 
       // Defer dialog.showModal() to the click event so it does not collide with
       // native <dialog closedby="any"> light-dismiss running after pointerup.
-      this.pendingClickPos = wasSingleClick ? { x, y } : null;
+      this.pendingClick = wasSingleClick ? { x, y } : null;
     };
 
     this.canvas.addEventListener("pointerup", (e) => handlePointerUpOrCancel(e, false));
     this.canvas.addEventListener("pointercancel", (e) => handlePointerUpOrCancel(e, true));
+    this.canvas.addEventListener("lostpointercapture", (e) => {
+      if (e.pointerType === "mouse" && (e.buttons & 1) !== 0) return;
+      handlePointerUpOrCancel(e, true);
+    });
+    this.canvas.addEventListener("contextmenu", () => {
+      this.resetPointerState();
+    });
     this.canvas.addEventListener("click", (e) => {
-      const clickPos = this.pendingClickPos;
-      this.pendingClickPos = null;
+      const clickPos = this.pendingClick;
+      this.pendingClick = null;
       if (!this.active || !clickPos || this.isModalOpen() || e.button !== 0) return;
+
+      const rect = this.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (Math.hypot(x - clickPos.x, y - clickPos.y) > 16) return;
 
       const hit = this.hitTest(clickPos.x, clickPos.y);
       if (hit) {
@@ -537,7 +589,10 @@ export class CanvasMap {
           if (this.hoveredId) {
             e.preventDefault();
             const node = this.nodeById.get(this.hoveredId);
-            if (node) this.onSelectMatrix(node.matrix);
+            if (node) {
+              this.clearHover();
+              this.onSelectMatrix(node.matrix);
+            }
           }
           break;
       }

@@ -116,6 +116,7 @@ export class DetailModal {
     });
 
     dialog.addEventListener("close", () => {
+      this.endViewerDrag();
       dialog.returnValue = "";
       if (this.suppressNextCloseCallback) {
         this.suppressNextCloseCallback = false;
@@ -127,7 +128,7 @@ export class DetailModal {
 
     // Safari fallback for browsers without <dialog closedby="any">
     if (!("closedBy" in HTMLDialogElement.prototype)) {
-      const isOutside = (e: PointerEvent) => {
+      const isOutside = (e: MouseEvent) => {
         const rect = dialog.getBoundingClientRect();
         return (
           e.clientX < rect.left ||
@@ -138,12 +139,22 @@ export class DetailModal {
       };
       let pressedOutside = false;
       dialog.addEventListener("pointerdown", (e) => {
-        pressedOutside = isOutside(e);
+        pressedOutside = e.button === 0 && isOutside(e);
       });
-      dialog.addEventListener("pointerup", (e) => {
-        if (pressedOutside && isOutside(e) && dialog.open) {
+      dialog.addEventListener("pointercancel", () => {
+        pressedOutside = false;
+      });
+      // Dismiss on click (not pointerup) so touch compatibility click events do not
+      // pass through to underlying controls after the dialog leaves the top layer.
+      dialog.addEventListener("click", (e) => {
+        const shouldClose =
+          pressedOutside && e.button === 0 && e.target === dialog && isOutside(e) && dialog.open;
+        pressedOutside = false;
+        if (shouldClose) {
           dialog.close("backdrop");
         }
+      });
+      dialog.addEventListener("close", () => {
         pressedOutside = false;
       });
     }
@@ -170,7 +181,11 @@ export class DetailModal {
     viewerStage.style.touchAction = "none";
     viewerStage.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
-      viewerStage.setPointerCapture(e.pointerId);
+      try {
+        viewerStage.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore synthetic or already-ended pointers that cannot be captured.
+      }
       this.dragging = true;
       this.dragPointerId = e.pointerId;
       this.dragLastX = e.clientX;
@@ -180,6 +195,10 @@ export class DetailModal {
 
     viewerStage.addEventListener("pointermove", (e) => {
       if (!this.dragging || this.dragPointerId !== e.pointerId) return;
+      if (e.pointerType === "mouse" && (e.buttons & 1) === 0) {
+        this.endViewerDrag();
+        return;
+      }
       const dx = e.clientX - this.dragLastX;
       const dy = e.clientY - this.dragLastY;
       this.dragLastX = e.clientX;
@@ -191,12 +210,17 @@ export class DetailModal {
 
     const endDrag = (e: PointerEvent) => {
       if (this.dragPointerId !== e.pointerId) return;
-      this.dragging = false;
-      this.dragPointerId = null;
-      viewerStage.classList.remove("is-dragging");
+      this.endViewerDrag();
     };
     viewerStage.addEventListener("pointerup", endDrag);
     viewerStage.addEventListener("pointercancel", endDrag);
+    viewerStage.addEventListener("lostpointercapture", (e) => {
+      if (e.pointerType === "mouse" && (e.buttons & 1) !== 0) return;
+      endDrag(e);
+    });
+    viewerStage.addEventListener("contextmenu", () => {
+      this.endViewerDrag();
+    });
 
     viewerStage.addEventListener(
       "wheel",
@@ -219,6 +243,12 @@ export class DetailModal {
         this.zoomViewerBy(2.5);
       }
     });
+  }
+
+  private endViewerDrag(): void {
+    this.dragging = false;
+    this.dragPointerId = null;
+    this.opts.viewerStage.classList.remove("is-dragging");
   }
 
   private zoomViewerBy(factor: number): void {
