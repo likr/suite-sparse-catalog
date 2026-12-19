@@ -13,11 +13,13 @@ import pytest
 from PIL import Image
 
 from pipeline.build_map import (
+    BG_RGB,
     REPO_ROOT,
     UMAP_MIN_DIST,
     UMAP_N_NEIGHBORS,
     balance_asymmetric_tails,
     build_catalog_payload,
+    build_sprite_atlas_tier_from_paths,
     collect_catalog_records,
     compress_radial_outliers,
     compute_umap_layout,
@@ -551,3 +553,52 @@ def test_collect_catalog_records_and_build_payload_mixed_deg_tether_and_multilev
     )
     validate_catalog_data(dt_only_payload, web_public_dir=None, require_expanded_fields=True)
     assert "Multilevel" not in dt_only_payload["summary"]["method"]
+
+
+def test_build_sprite_atlas_tier_from_paths_dimensions_colors_and_padding(tmp_path: Path) -> None:
+    colors = [(220, 40, 40), (40, 200, 70), (50, 120, 240)]
+    thumb_paths: list[Path] = []
+    for idx, rgb in enumerate(colors):
+        path = tmp_path / f"thumb_{idx}.webp"
+        Image.new("RGB", (64, 64), rgb).save(path, format="WEBP", lossless=True)
+        thumb_paths.append(path)
+
+    for tile_size in (32, 64, 128):
+        out_path = tmp_path / f"atlas_{tile_size}.webp"
+        cols, rows = build_sprite_atlas_tier_from_paths(thumb_paths, out_path, tile_size=tile_size)
+        assert (cols, rows) == (2, 2)
+        assert out_path.is_file() and out_path.stat().st_size > 0
+        # Ensure atomic save left no temp files behind
+        assert not list(tmp_path.glob(f".atlas_{tile_size}.webp.*"))
+
+        with Image.open(out_path) as atlas_img:
+            assert atlas_img.size == (2 * tile_size, 2 * tile_size)
+            rgb_img = atlas_img.convert("RGB")
+            half = tile_size // 2
+            for idx, expected in enumerate(colors):
+                cx = (idx % cols) * tile_size + half
+                cy = (idx // cols) * tile_size + half
+                actual = rgb_img.getpixel((cx, cy))
+                assert isinstance(actual, tuple)
+                assert max(abs(a - b) for a, b in zip(actual, expected, strict=True)) <= 12
+            # Trailing unused cell (col=1, row=1) must be filled with BG_RGB (#0b0f17)
+            bg_actual = rgb_img.getpixel((tile_size + half, tile_size + half))
+            assert isinstance(bg_actual, tuple)
+            assert max(abs(a - b) for a, b in zip(bg_actual, BG_RGB, strict=True)) <= 6
+
+    single_out = tmp_path / "atlas_single.webp"
+    assert build_sprite_atlas_tier_from_paths(thumb_paths[:1], single_out, tile_size=32) == (1, 1)
+    with Image.open(single_out) as single_img:
+        assert single_img.size == (32, 32)
+
+
+def test_build_sprite_atlas_tier_from_paths_validates_inputs(tmp_path: Path) -> None:
+    thumb = tmp_path / "t.webp"
+    Image.new("RGB", (16, 16), BG_RGB).save(thumb, format="WEBP")
+
+    with pytest.raises(ValueError, match="non-empty"):
+        build_sprite_atlas_tier_from_paths([], tmp_path / "atlas_32.webp", tile_size=32)
+    with pytest.raises(ValueError, match="tile_size"):
+        build_sprite_atlas_tier_from_paths([thumb], tmp_path / "atlas_0.webp", tile_size=0)
+    with pytest.raises(ValueError, match="tile_size"):
+        build_sprite_atlas_tier_from_paths([thumb], tmp_path / "atlas_neg.webp", tile_size=-32)

@@ -10,7 +10,7 @@ Visual catalog and similarity map of **`2,849`** matrices (`2,171` square unipar
   - **Tier 2 — `multilevel-ooc` (`17` large-$V$ matrices)**: Converts `work/tmp/<slug>.bin` to `egooc-varint` via `~/egraph-next/target/release/stream_mtx_to_ooc` and invokes `metal_ooc_bench` using **OOC Multilevel** (Metal backend, `OutOfCore`, `--repulsion-kernel cauchy --k2 32 --lr-divisor 2.0 --iters 120 --refine-rounds 2 --refine-fp-policy density-capped --refine-density-cap-mult 2.0 --ooc-refine-strategy streaming-16bpn --ooc-anchor-strategy disk-stream --skip-eval`).
   - Records coordinates (`work/coords/<slug>.npy`), telemetry (`work/telemetry/<slug>.json`), and ledger entries (`work/manifest.jsonl`).
 - **Perceptual Renderer (`pipeline/renderer.py`, `egraph-next-render`)**: Invokes the Rust-native GPU (`wgpu`) 3-layer / `asinh` mid-rank CDF dark-mode (`#0b0f17`) renderer (`~/egraph-next/target/release/egraph_render`) directly on `.bin` + `.npy` files to export `2048x2048` full (`quality=60, method=6`, `web/public/images/full/<slug>.webp`) and `256x256` thumbnail (`web/public/images/thumbs/<slug>.webp`) WebP images atomically (with explicit `--render-backend cpu` / `--gpu-max-nodes` controls).
-- **Visual Map & Web UI (`pipeline/dinov2.py`, `pipeline/build_map.py`, `web/`)**: Computes 8-way dihedral ($D_4$) DINOv2 ViT-S/14 embeddings on Apple Silicon MPS, builds Top-8 cosine similarity links, UMAP + `linear_sum_assignment` grid coordinates, and a `128x128` sprite atlas (`web/public/images/atlas_128.webp`, `54x53` grid, `6912x6784` px), served via a Vite + TypeScript + Canvas 2D web interface (`web/public/data/catalog.json`).
+- **Visual Map & Web UI (`pipeline/dinov2.py`, `pipeline/build_map.py`, `web/`)**: Computes 8-way dihedral ($D_4$) DINOv2 ViT-S/14 embeddings on Apple Silicon MPS, builds Top-8 cosine similarity links, UMAP + `linear_sum_assignment` grid coordinates, and multi-tier WebP sprite atlases (`web/public/images/atlas_32.webp` at `1728x1696`, `web/public/images/atlas_64.webp` at `3456x3392`, and `web/public/images/atlas_128.webp` at `6912x6784`, all `54x53` grids), served via a Vite + TypeScript + Canvas 2D web interface (`web/public/data/catalog.json`) with progressive tier upgrades, `ImageBitmap` decoding, and cached base-layer panning.
 
 ## Measured Catalog & Asset Summary
 
@@ -20,6 +20,8 @@ Visual catalog and similarity map of **`2,849`** matrices (`2,171` square unipar
 - **Scale range**: `nnz` `1`–`182,082,942`, LCC vertices `2`–`64,912,184` (`MAWI/mawi_201512020030`), LCC edges `1`–`97,708,521` (`VLSI/vas_stokes_4M`)
 - **Generated assets**:
   - `web/public/data/catalog.json` (`5,165,391` bytes / `5.17 MB`)
+  - `web/public/images/atlas_32.webp` (`1728x1696`, `54x53` grid, `537,230` bytes / `0.54 MB`)
+  - `web/public/images/atlas_64.webp` (`3456x3392`, `54x53` grid, `1,733,868` bytes / `1.73 MB`)
   - `web/public/images/atlas_128.webp` (`6912x6784`, `54x53` grid, `6,488,488` bytes / `6.49 MB`)
   - `web/public/images/full/*.webp` (`2,849` images, `2048x2048`, `quality=60, method=6`, `789,868,922` bytes / `789.87 MB`, max `1,128,224` bytes)
   - `web/public/images/thumbs/*.webp` (`2,849` images, `256x256`, `24,513,454` bytes / `24.51 MB`)

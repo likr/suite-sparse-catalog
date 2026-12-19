@@ -126,6 +126,12 @@ def validate_catalog_data(
         assert atlas_file.is_file() and atlas_file.stat().st_size > 0
         with Image.open(atlas_file) as ai:
             assert ai.size == (atlas["cols"] * 128, atlas["rows"] * 128)
+        for mip_tile in (64, 32):
+            mip_file = atlas_file.with_name(f"atlas_{mip_tile}.webp")
+            if mip_file.is_file():
+                assert mip_file.stat().st_size > 0
+                with Image.open(mip_file) as mi:
+                    assert mi.size == (atlas["cols"] * mip_tile, atlas["rows"] * mip_tile)
 
 
 def test_synthetic_catalog_schema_validation() -> None:
@@ -368,6 +374,88 @@ def test_synthetic_expanded_bipartite_and_ooc_schema_validation() -> None:
         "skipped": [],
     }
     validate_catalog_data(sample, web_public_dir=None, require_expanded_fields=True)
+
+
+def test_validate_catalog_atlas_mipmap_tiers(tmp_path: Path) -> None:
+    images_dir = tmp_path / "images"
+    thumbs_dir = images_dir / "thumbs"
+    full_dir = images_dir / "full"
+    thumbs_dir.mkdir(parents=True)
+    full_dir.mkdir(parents=True)
+    Image.new("RGB", (256, 256), (11, 15, 23)).save(thumbs_dir / "A__m1.webp", format="WEBP")
+    Image.new("RGB", (2048, 2048), (11, 15, 23)).save(full_dir / "A__m1.webp", format="WEBP")
+    Image.new("RGB", (128, 128), (11, 15, 23)).save(images_dir / "atlas_128.webp", format="WEBP")
+
+    sample = {
+        "version": 1,
+        "generatedAt": "2026-12-19T00:00:00Z",
+        "summary": {
+            "totalMatched": 1,
+            "renderedCount": 1,
+            "skippedCount": 0,
+            "failedCount": 0,
+            "groupsCount": 1,
+            "kindsCount": 1,
+            "method": "DegTether Cauchy",
+            "embedding": "DINOv2 ViT-S/14 + D4",
+            "umapParams": {"nNeighbors": 2, "minDist": 0.22, "metric": "cosine", "randomState": 42},
+        },
+        "atlas": {"url": "images/atlas_128.webp", "tileSize": 128, "cols": 1, "rows": 1},
+        "grid": {"cols": 1, "rows": 1},
+        "matrices": [
+            {
+                "id": "A/m1",
+                "slug": "A__m1",
+                "group": "A",
+                "name": "m1",
+                "kind": "structural problem",
+                "nrows": 100,
+                "ncols": 100,
+                "nnz": 500,
+                "isBipartite": False,
+                "isReal": True,
+                "isBinary": False,
+                "is2d3d": False,
+                "isSpd": False,
+                "patternSymmetry": 1.0,
+                "numericSymmetry": 1.0,
+                "vLcc": 100,
+                "eLcc": 250,
+                "rawComponents": 1,
+                "layout": {
+                    "method": "DegTether",
+                    "backend": "Metal",
+                    "residency": "InCore",
+                    "optMs": 10.0,
+                    "prepMs": 2.0,
+                    "totalMs": 15.0,
+                    "peakRssMb": 12.0,
+                    "metalAllocMb": 4.0,
+                },
+                "umap": {"x": 0.5, "y": 0.5},
+                "grid": {"col": 0, "row": 0},
+                "atlasIndex": 0,
+                "topSimilar": [],
+                "thumbUrl": "images/thumbs/A__m1.webp",
+                "fullUrl": "images/full/A__m1.webp",
+                "suiteSparseUrl": "https://sparse.tamu.edu/A/m1",
+            }
+        ],
+        "skipped": [],
+    }
+
+    # Optional mipmap tiers absent -> valid
+    validate_catalog_data(sample, web_public_dir=tmp_path)
+
+    # Valid mipmap tiers present -> valid
+    Image.new("RGB", (64, 64), (11, 15, 23)).save(images_dir / "atlas_64.webp", format="WEBP")
+    Image.new("RGB", (32, 32), (11, 15, 23)).save(images_dir / "atlas_32.webp", format="WEBP")
+    validate_catalog_data(sample, web_public_dir=tmp_path)
+
+    # Mismatched mipmap dimension -> rejected
+    Image.new("RGB", (48, 48), (11, 15, 23)).save(images_dir / "atlas_32.webp", format="WEBP")
+    with pytest.raises(AssertionError):
+        validate_catalog_data(sample, web_public_dir=tmp_path)
 
 
 def test_live_catalog_json_if_present() -> None:

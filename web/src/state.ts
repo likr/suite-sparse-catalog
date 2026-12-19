@@ -1,5 +1,44 @@
 import type { CatalogMatrix, FilterState, RouteState, SortMode, ViewMode } from "./types.ts";
 
+interface MatrixSearchMeta {
+  haystack: string;
+  isBipartite: boolean;
+  nameRank: number;
+}
+
+const ID_COLLATOR = new Intl.Collator("en", { sensitivity: "base" });
+const searchMetaCache = new WeakMap<CatalogMatrix, MatrixSearchMeta>();
+
+function buildSearchMeta(matrix: CatalogMatrix, nameRank = -1): MatrixSearchMeta {
+  const isBipartite = matrix.isBipartite ?? matrix.nrows !== matrix.ncols;
+  const parts = [matrix.id, matrix.kind, matrix.group, matrix.name];
+  if (isBipartite) {
+    parts.push("bipartite");
+  }
+  return {
+    haystack: parts.join("\0").toLowerCase(),
+    isBipartite,
+    nameRank,
+  };
+}
+
+function getSearchMeta(matrix: CatalogMatrix): MatrixSearchMeta {
+  let meta = searchMetaCache.get(matrix);
+  if (!meta) {
+    meta = buildSearchMeta(matrix);
+    searchMetaCache.set(matrix, meta);
+  }
+  return meta;
+}
+
+export function prepareCatalogIndex(matrices: readonly CatalogMatrix[]): void {
+  const sorted = [...matrices].sort((a, b) => ID_COLLATOR.compare(a.id, b.id));
+  for (let i = 0; i < sorted.length; i += 1) {
+    const matrix = sorted[i];
+    searchMetaCache.set(matrix, buildSearchMeta(matrix, i));
+  }
+}
+
 export function assetUrl(relativePath: string): string {
   const base = import.meta.env.BASE_URL || "/";
   const normalizedBase = base.endsWith("/") ? base : `${base}/`;
@@ -64,29 +103,33 @@ export function writeHash(route: RouteState, replace = false): void {
   }
 }
 
+function compareById(a: CatalogMatrix, b: CatalogMatrix): number {
+  const ma = getSearchMeta(a);
+  const mb = getSearchMeta(b);
+  if (ma.nameRank >= 0 && mb.nameRank >= 0) {
+    return ma.nameRank - mb.nameRank;
+  }
+  return ID_COLLATOR.compare(a.id, b.id);
+}
+
 export function matchesFilter(matrix: CatalogMatrix, filter: FilterState): boolean {
-  if (filter.kind && matrix.kind !== filter.kind) {
+  return matchesNormalizedFilter(matrix, filter.kind, filter.group, filter.query.trim().toLowerCase());
+}
+
+function matchesNormalizedFilter(
+  matrix: CatalogMatrix,
+  kind: string,
+  group: string,
+  normalizedQuery: string,
+): boolean {
+  if (kind && matrix.kind !== kind) {
     return false;
   }
-  if (filter.group && matrix.group !== filter.group) {
+  if (group && matrix.group !== group) {
     return false;
   }
-  const q = filter.query.trim().toLowerCase();
-  if (q) {
-    const hayId = matrix.id.toLowerCase();
-    const hayKind = matrix.kind.toLowerCase();
-    const hayGroup = matrix.group.toLowerCase();
-    const hayName = matrix.name.toLowerCase();
-    const isBip = matrix.isBipartite ?? matrix.nrows !== matrix.ncols;
-    if (
-      !hayId.includes(q) &&
-      !hayKind.includes(q) &&
-      !hayGroup.includes(q) &&
-      !hayName.includes(q) &&
-      !(isBip && "bipartite".includes(q))
-    ) {
-      return false;
-    }
+  if (normalizedQuery) {
+    return getSearchMeta(matrix).haystack.includes(normalizedQuery);
   }
   return true;
 }
@@ -94,25 +137,43 @@ export function matchesFilter(matrix: CatalogMatrix, filter: FilterState): boole
 export function compareMatrices(a: CatalogMatrix, b: CatalogMatrix, sort: SortMode): number {
   switch (sort) {
     case "name-asc":
-      return a.id.localeCompare(b.id, "en", { sensitivity: "base" });
+      return compareById(a, b);
     case "nnz-desc":
-      return b.nnz - a.nnz || a.id.localeCompare(b.id);
+      return b.nnz - a.nnz || compareById(a, b);
     case "nnz-asc":
-      return a.nnz - b.nnz || a.id.localeCompare(b.id);
+      return a.nnz - b.nnz || compareById(a, b);
     case "size-desc":
-      return b.nrows - a.nrows || a.id.localeCompare(b.id);
+      return b.nrows - a.nrows || compareById(a, b);
     case "size-asc":
-      return a.nrows - b.nrows || a.id.localeCompare(b.id);
+      return a.nrows - b.nrows || compareById(a, b);
   }
+}
+
+export function filterMatrices(
+  matrices: readonly CatalogMatrix[],
+  filter: FilterState,
+): CatalogMatrix[] {
+  const normalizedQuery = filter.query.trim().toLowerCase();
+  const filtered: CatalogMatrix[] = [];
+  for (let i = 0; i < matrices.length; i += 1) {
+    const m = matrices[i];
+    if (matchesNormalizedFilter(m, filter.kind, filter.group, normalizedQuery)) {
+      filtered.push(m);
+    }
+  }
+  return filtered;
+}
+
+export function sortMatrices(matrices: CatalogMatrix[], sort: SortMode): CatalogMatrix[] {
+  matrices.sort((a, b) => compareMatrices(a, b, sort));
+  return matrices;
 }
 
 export function filterAndSortMatrices(
   matrices: readonly CatalogMatrix[],
   filter: FilterState,
 ): CatalogMatrix[] {
-  const filtered = matrices.filter((m) => matchesFilter(m, filter));
-  filtered.sort((a, b) => compareMatrices(a, b, filter.sort));
-  return filtered;
+  return sortMatrices(filterMatrices(matrices, filter), filter.sort);
 }
 
 export function formatInteger(n: number): string {

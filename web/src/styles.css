@@ -517,8 +517,6 @@ body {
 }
 
 .matrix-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 260px;
   display: flex;
   flex-direction: column;
   text-align: left;
@@ -529,6 +527,31 @@ body {
   color: var(--text);
   overflow: hidden;
   cursor: pointer;
+}
+
+.matrix-card:nth-child(n + 19) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 340px;
+}
+
+@supports not (content-visibility: auto) {
+  .matrix-card:nth-child(n + 19) {
+    contain: layout style paint;
+  }
+}
+
+.cards-footer {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 4px;
+}
+
+.cards-footer[hidden] {
+  display: none;
+}
+
+.cards-load-more {
+  min-inline-size: 200px;
 }
 
 @media (hover: hover) {

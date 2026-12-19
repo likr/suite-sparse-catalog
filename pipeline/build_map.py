@@ -619,21 +619,41 @@ def build_sprite_atlas(
     rendered: list[RenderedItem],
     atlas_path: Path,
     tile_size: int = 128,
+    quality: int = 84,
 ) -> tuple[int, int]:
-    """Build WebP sprite atlas of `128x128` LANCZOS tiles filled with `#0b0f17`."""
-    k_count = len(rendered)
+    """Build WebP sprite atlas of square LANCZOS tiles filled with `#0b0f17`."""
+    return build_sprite_atlas_tier_from_paths(
+        [item.thumb_path for item in rendered],
+        atlas_path,
+        tile_size=tile_size,
+        quality=quality,
+    )
+
+
+def build_sprite_atlas_tier_from_paths(
+    thumb_paths: list[Path],
+    atlas_path: Path,
+    tile_size: int,
+    quality: int = 84,
+) -> tuple[int, int]:
+    """Build a WebP sprite atlas tier directly from ordered thumbnail paths."""
+    if not thumb_paths:
+        raise ValueError("thumb_paths must be non-empty")
+    if tile_size <= 0:
+        raise ValueError(f"tile_size must be positive, got {tile_size}")
+    k_count = len(thumb_paths)
     atlas_cols = math.ceil(math.sqrt(k_count))
     atlas_rows = math.ceil(k_count / atlas_cols)
     canvas = Image.new("RGB", (atlas_cols * tile_size, atlas_rows * tile_size), BG_RGB)
 
-    for idx, item in enumerate(rendered):
-        with Image.open(item.thumb_path) as thumb:
+    for idx, thumb_path in enumerate(thumb_paths):
+        with Image.open(thumb_path) as thumb:
             tile = thumb.convert("RGB").resize((tile_size, tile_size), Image.Resampling.LANCZOS)
         x = (idx % atlas_cols) * tile_size
         y = (idx // atlas_cols) * tile_size
         canvas.paste(tile, (x, y))
 
-    _atomic_save_image(canvas, atlas_path, format="WEBP", quality=84, method=6)
+    _atomic_save_image(canvas, atlas_path, format="WEBP", quality=quality, method=6)
     return atlas_cols, atlas_rows
 
 
@@ -843,6 +863,10 @@ def build_map(
     umap_coords, eff_neighbors = compute_umap_layout(embeddings)
     grid_positions, grid_cols, grid_rows = assign_grid_positions(umap_coords)
     atlas_cols, atlas_rows = build_sprite_atlas(rendered, atlas_out, tile_size=128)
+    thumb_paths = [item.thumb_path for item in rendered]
+    for mip_tile in (64, 32):
+        mip_path = atlas_out.with_name(f"atlas_{mip_tile}.webp")
+        build_sprite_atlas_tier_from_paths(thumb_paths, mip_path, tile_size=mip_tile)
     build_umap_preview(rendered, umap_coords, preview_out, canvas_size=1600, tile_size=48)
 
     catalog = build_catalog_payload(

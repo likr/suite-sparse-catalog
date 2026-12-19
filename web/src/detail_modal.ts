@@ -67,6 +67,8 @@ export class DetailModal {
   private fullImg: HTMLImageElement;
   private matrixById = new Map<string, CatalogMatrix>();
   private atlas: SpriteAtlas | null = null;
+  private atlasUnsub: (() => void) | null = null;
+  private similarThumbs: Array<{ canvas: HTMLCanvasElement; atlasIndex: number }> = [];
   private currentMatrix: CatalogMatrix | null = null;
   private suppressNextCloseCallback = false;
   private imageLoadToken = 0;
@@ -101,7 +103,13 @@ export class DetailModal {
   }
 
   setCatalog(matrices: readonly CatalogMatrix[], atlas: SpriteAtlas): void {
+    this.atlasUnsub?.();
     this.atlas = atlas;
+    this.atlasUnsub = atlas.onUpgrade(() => {
+      if (this.opts.dialog.open && this.currentMatrix) {
+        this.redrawSimilarThumbs();
+      }
+    });
     this.matrixById.clear();
     for (const m of matrices) {
       this.matrixById.set(m.id, m);
@@ -134,6 +142,7 @@ export class DetailModal {
 
   closeSilently(): void {
     this.currentMatrix = null;
+    this.similarThumbs = [];
     this.endViewerDrag();
     this.clearViewerImage();
     this.resetViewerTransform();
@@ -192,6 +201,7 @@ export class DetailModal {
         return;
       }
       this.currentMatrix = null;
+      this.similarThumbs = [];
       this.opts.onUserClose();
     });
 
@@ -409,6 +419,7 @@ export class DetailModal {
     loader.className = "viewer-img";
     loader.draggable = false;
     loader.decoding = "async";
+    loader.fetchPriority = "high";
     loader.dataset.matrixId = matrix.id;
     loader.alt = `${matrix.id} (${matrix.kind}) visual structure`;
 
@@ -626,7 +637,20 @@ export class DetailModal {
     container.replaceChildren(frag);
   }
 
+  private redrawSimilarThumbs(): void {
+    if (!this.atlas) return;
+    for (const entry of this.similarThumbs) {
+      const tCtx = entry.canvas.getContext("2d");
+      if (!tCtx) continue;
+      tCtx.fillStyle = "#0b0f17";
+      tCtx.fillRect(0, 0, 96, 96);
+      this.atlas.drawTile(tCtx, entry.atlasIndex, 0, 0, 96, 96);
+    }
+  }
+
   private renderSimilarCards(matrix: CatalogMatrix): void {
+    this.atlas?.requestTier(64);
+    this.similarThumbs = [];
     const frag = document.createDocumentFragment();
 
     for (const sim of matrix.topSimilar) {
@@ -653,6 +677,7 @@ export class DetailModal {
           this.atlas.drawTile(tCtx, neighbor.atlasIndex, 0, 0, 96, 96);
         }
       }
+      this.similarThumbs.push({ canvas: thumb, atlasIndex: neighbor.atlasIndex });
 
       const info = document.createElement("div");
       info.className = "similar-info";

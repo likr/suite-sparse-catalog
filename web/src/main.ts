@@ -5,11 +5,13 @@ import { CatalogView } from "./catalog_view.ts";
 import { DetailModal } from "./detail_modal.ts";
 import {
   assetUrl,
-  filterAndSortMatrices,
+  filterMatrices,
   isValidSort,
   isValidView,
   matchesFilter,
   parseHash,
+  prepareCatalogIndex,
+  sortMatrices,
   writeHash,
 } from "./state.ts";
 import type { CatalogData, CatalogMatrix, FilterState, ViewMode } from "./types.ts";
@@ -135,6 +137,9 @@ async function bootstrap(): Promise<void> {
   let currentView: ViewMode = parseHash(window.location.hash).view;
   let currentMatrixId: string | null = parseHash(window.location.hash).matrixId;
   let catalog: CatalogData | null = null;
+  let cachedFiltered: CatalogMatrix[] = [];
+  let cardsDataDirty = true;
+  let mapDataDirty = true;
   let filtersOpen = false;
   const matrixById = new Map<string, CatalogMatrix>();
 
@@ -237,6 +242,7 @@ async function bootstrap(): Promise<void> {
     zoomResetBtn: mapZoomReset,
     emptyEl: mapEmpty,
     isModalOpen: () => detailModal.isOpen,
+    initialActive: currentView !== "cards",
     onSelectMatrix: (matrix) => {
       openMatrixModal(matrix);
     },
@@ -268,6 +274,21 @@ async function bootstrap(): Promise<void> {
     writeHash({ view: currentView, matrixId: matrix.id });
   }
 
+  function syncMapMatchedIds(): void {
+    const matchedIds = new Set<string>();
+    for (let i = 0; i < cachedFiltered.length; i += 1) {
+      matchedIds.add(cachedFiltered[i].id);
+    }
+    canvasMap.setMatchedIds(matchedIds);
+    mapDataDirty = false;
+  }
+
+  function syncCardsMatrices(): void {
+    sortMatrices(cachedFiltered, filterState.sort);
+    catalogView.setMatrices(cachedFiltered);
+    cardsDataDirty = false;
+  }
+
   function applyView(view: ViewMode, animateMap: boolean): void {
     currentView = view;
     const tablistOverflows = viewTablist.scrollWidth > viewTablist.clientWidth;
@@ -297,6 +318,11 @@ async function bootstrap(): Promise<void> {
         view === "grid" ? "Grid zoom controls" : "Map zoom controls",
       );
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      if (catalog && mapDataDirty) {
+        syncMapMatchedIds();
+      }
+    } else if (catalog && cardsDataDirty) {
+      syncCardsMatrices();
     }
     canvasMap.setActive(!isCards);
     catalogView.setActive(isCards);
@@ -309,18 +335,22 @@ async function bootstrap(): Promise<void> {
   function applyFilters(announce = false): void {
     updateFilterControls();
     if (!catalog) return;
-    const filtered = filterAndSortMatrices(catalog.matrices, filterState);
-    const matchedIds = new Set(filtered.map((m) => m.id));
-    canvasMap.setMatchedIds(matchedIds);
-    catalogView.setMatrices(filtered);
+    cachedFiltered = filterMatrices(catalog.matrices, filterState);
+    if (currentView === "cards") {
+      syncCardsMatrices();
+      mapDataDirty = true;
+    } else {
+      syncMapMatchedIds();
+      cardsDataDirty = true;
+    }
     const total = catalog.matrices.length;
     countIndicator.textContent =
-      filtered.length === total ? `${total} matrices` : `${filtered.length} / ${total}`;
+      cachedFiltered.length === total ? `${total} matrices` : `${cachedFiltered.length} / ${total}`;
     if (announce) {
       scheduleStatusAnnouncement(
-        filtered.length === total
+        cachedFiltered.length === total
           ? `Showing all ${total} matrices`
-          : `Showing ${filtered.length} of ${total} matrices`,
+          : `Showing ${cachedFiltered.length} of ${total} matrices`,
       );
     }
   }
@@ -445,7 +475,11 @@ async function bootstrap(): Promise<void> {
   sortSelect.addEventListener("change", () => {
     if (isValidSort(sortSelect.value)) {
       filterState.sort = sortSelect.value;
-      applyFilters(false);
+      if (currentView === "cards" && catalog) {
+        syncCardsMatrices();
+      } else {
+        cardsDataDirty = true;
+      }
     }
   });
 
@@ -485,15 +519,25 @@ async function bootstrap(): Promise<void> {
   });
 
   try {
-    // Strictly 2 initial requests: catalog.json and images/atlas_128.webp
-    const resp = await fetch(assetUrl("data/catalog.json"));
-    if (!resp.ok) {
-      throw new Error(`Failed to fetch catalog.json (HTTP ${resp.status})`);
-    }
-    const loadedCatalog = (await resp.json()) as CatalogData;
-    const atlas = await SpriteAtlas.load(loadedCatalog.atlas);
+    // Strictly 2 parallel initial requests: catalog.json and lightweight atlas_32.webp
+    // (higher-resolution atlas_64.webp / atlas_128.webp tiers load on demand).
+    const preloadedAtlas32Promise = SpriteAtlas.loadTierImage(assetUrl("images/atlas_32.webp")).catch(
+      () => null,
+    );
+    const catalogPromise = fetch(assetUrl("data/catalog.json")).then(async (resp) => {
+      if (!resp.ok) {
+        throw new Error(`Failed to fetch catalog.json (HTTP ${resp.status})`);
+      }
+      return (await resp.json()) as CatalogData;
+    });
+    const [loadedCatalog, preloadedAtlas32] = await Promise.all([
+      catalogPromise,
+      preloadedAtlas32Promise,
+    ]);
+    const atlas = await SpriteAtlas.load(loadedCatalog.atlas, preloadedAtlas32);
 
     catalog = loadedCatalog;
+    prepareCatalogIndex(loadedCatalog.matrices);
     matrixById.clear();
     for (const m of loadedCatalog.matrices) {
       matrixById.set(m.id, m);
