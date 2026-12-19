@@ -28,6 +28,8 @@ Visual catalog and similarity map of **`2,849`** matrices (`2,171` square unipar
   - `web/public/images/ogp.png` (`1200x630`, `77x37` grid, `649,221` bytes / `0.65 MB`)
   - `social/sns_grid_showcase.png` (`2400x1800`, `77x37` grid, `3,184,748` bytes / `3.18 MB`)
   - `social/sns_grid_pure.png` (`2400x1656`, `77x37` grid, `3,061,739` bytes / `3.06 MB`)
+  - `social/walkthrough_2849.mp4` (`30.57 s`, `15.42 MiB` — live UI from frame 0, zero intro card or counter overlay, minimal 1-line English pill labels only)
+  - `social/share_copy.md` (SNS share copy explicitly noting `98% of SuiteSparse` coverage on English posts)
 
 ## Usage
 
@@ -45,4 +47,7 @@ Run commands using the existing Python 3.12 environment at `~/graph-drawing-expe
 
 # Generate grid-based OGP image (web/public/images/ogp.png) and SNS share images (social/)
 ~/graph-drawing-experiments/.venv/bin/python pipeline/build_social_assets.py
+
+# Render the live-UI walkthrough video (social/walkthrough_2849.mp4; frame 0 live UI, minimal 1-line English pills)
+~/graph-drawing-experiments/.venv/bin/python pipeline/build_walkthrough.py
 ```
