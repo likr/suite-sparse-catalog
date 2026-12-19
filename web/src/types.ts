@@ -1,6 +1,7 @@
 export interface MatrixLayoutInfo {
   method: string;
   backend: string;
+  residency?: string;
   optMs: number;
   prepMs: number;
   totalMs: number;
@@ -22,6 +23,7 @@ export interface CatalogMatrix {
   nrows: number;
   ncols: number;
   nnz: number;
+  isBipartite?: boolean;
   isReal: boolean;
   isBinary: boolean;
   is2d3d: boolean;

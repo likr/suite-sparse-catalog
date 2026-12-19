@@ -2,11 +2,11 @@
 
 公開 URL: `https://likr.github.io/suite-sparse-catalog/`
 
-掲載数値・仕様（`web/public/data/catalog.json` 実測値準拠）:
-- 対象: SuiteSparse Matrix Collection の正方疎行列 `330` 個（`1,002,396`〜`9,895,422` 非ゼロ要素 / `1M–10M nonzeros`）
-- 分類数: `81` グループ / `48` 問題種別（kind）
-- 最大連結成分（LCC）規模: `3,557`〜`2,686,802` ノード（最大約 `2.69M` ノード）、`131,224`〜`8,728,722` エッジ（最大約 `8.73M` エッジ）
-- レイアウト: Apple Silicon Metal 上の `DegTether Cauchy` + Tarjan 橋部分木再接続 + 空間リファインメント
+掲載数値・仕様（`web/public/data/catalog.json` / `work/manifest.jsonl` 実測値準拠）:
+- 対象: SuiteSparse Matrix Collection のうち最大連結成分（LCC）`1億`（`100,000,000`）無向エッジ以下の全グラフ `2,849` 個（正方行列の単純無向グラフ `2,171` 個 + 長方形行列の二部グラフ `678` 個；`nnz` `1`〜`182,082,942`；全 `2,872` 候補のうち自己ループのみの `23` 個をスキップ、`failed=0`）
+- 分類数: `202` グループ / `90` 問題種別（kind）
+- 最大連結成分（LCC）規模: `2`〜`64,912,184` ノード（最大約 `6,491万` ノード: `MAWI/mawi_201512020030`）、`1`〜`97,708,521` エッジ（最大約 `9,771万` エッジ: `VLSI/vas_stokes_4M`）
+- レイアウト: Apple Silicon Metal 上の 2 階層明示ディスパッチ（Tier 1: `DegTether Cauchy` インコア + Tarjan 橋部分木再接続 + 空間リファインメント `2,832` 個 / Tier 2: `OOC Multilevel` アウトオブコア `17` 個）
 - レンダリング: Rust + `wgpu` による 3 層 / `asinh` mid-rank CDF ダークモード描画（`2048×2048` 詳細 / `256×256` サムネイル）
 - 視覚的類似度・配置: DINOv2 ViT-S/14 の $D_4$ 対称性（8 通り）平均埋め込み（384 次元）から Top-8 類似リンク、UMAP マップ、および `linear_sum_assignment` による最適格子配置（`Grid` ビュー）を構築
 
@@ -18,21 +18,19 @@
 推奨添付画像: `social/sns_grid_showcase.png`
 
 ```text
-SuiteSparse Matrix Collectionから非ゼロ要素100万〜1000万の大規模正方行列330個を全可視化し、見た目が似たネットワーク同士が並ぶビジュアルカタログを公開しました！
-Map / Grid / Cardsの3ビューと2048px拡大ビューで構造の違いを見比べられます。
+SuiteSparse Matrix Collectionから1億エッジ以下の疎行列2,849個（正方2,171＋二部グラフ678）を全可視化し、見た目が似たネットワーク同士が並ぶビジュアルカタログを公開しました！
+Map / Grid / Cardsと2048px拡大ビューで比較できます。
 https://likr.github.io/suite-sparse-catalog/
 ```
-（実測: 195文字 / Xウェイト 259 ≤ 280）
 
 ### パターン B: ビジュアル訴求・短文版
 推奨添付画像: `social/sns_grid_pure.png`
 
 ```text
-100万〜1000万非ゼロの巨大な疎行列330個（81グループ・48分野）をグラフ描画し、DINOv2で視覚的類似度マップとGrid一覧に整理しました。
-放射状・格子・メッシュ・リングなど、数理構造が織りなす造形美をインタラクティブに探索できます。
+最大9,771万エッジ・6,491万ノードまでの疎行列2,849個（202グループ・90分野）をグラフ描画し、DINOv2で視覚的類似度マップとGrid一覧に整理しました。
+放射状・格子・メッシュ・二部グラフなど数理構造の造形美を探索できます。
 https://likr.github.io/suite-sparse-catalog/
 ```
-（実測: 169文字 / Xウェイト 247 ≤ 280）
 
 ---
 
@@ -41,30 +39,27 @@ https://likr.github.io/suite-sparse-catalog/
 ### 1/3: 全体紹介（`social/sns_grid_showcase.png` を添付）
 
 ```text
-SuiteSparse Matrix Collection（1M〜10M nnz）の大規模正方行列330個を全可視化し、見た目が似た順に並べた「SuiteSparse Visual Catalog」を公開しました！
-81グループ・48分野・最大269万ノード/873万エッジのグラフ構造を一望できます。(1/3)
+SuiteSparse Matrix Collection（1億エッジ以下）の疎行列2,849個を全可視化し、見た目が似た順に並べた「SuiteSparse Visual Catalog」を公開しました！
+202グループ・90分野・最大6,491万ノード/9,771万エッジのグラフ構造を一望できます。(1/3)
 https://likr.github.io/suite-sparse-catalog/
 ```
-（実測: 201文字 / Xウェイト 252 ≤ 280）
 
 ### 2/3: パイプライン解説（必要に応じて Web 画面の Map ビュー等を添付可）
 
 ```text
-仕組み：Apple Silicon Metal上のGPUレイアウト（DegTether Cauchy + bridge再接続）で全330行列の座標を計算し、Rust + wgpuの3層CDFレンダラーで高精細描画。
-さらにDINOv2（D4対称性平均）の特徴量でUMAPマップと最適割り当てGridを生成し、視覚的に似た行列を上位8件リンクしています。(2/3)
+仕組み：Apple Silicon Metalで2,832個をDegTether、超大規模17個をOOC Multilevelでレイアウトし、Rust + wgpuの3層CDFレンダラーで高精細描画。
+DINOv2（D4平均）でUMAPマップと最適割り当てGridを生成し、類似上位8件をリンクしています。(2/3)
 ```
-（実測: 181文字 / Xウェイト 274 ≤ 280）
 
 ### 3/3: 楽しみ方・UIガイド（`social/sns_grid_pure.png` または詳細モーダル画像を添付可）
 
 ```text
 楽しみ方：
 ・Map：似た形の行列がクラスタを作り、ホバーでTop-8類似リンクを表示
-・Grid：全330行列の造形を一覧比較
-・Cards：種別/グループ検索や規模ソート
-タイルをクリックすると2048×2048pxビューアで細部まで拡大できます。お気に入りの行列を探してみてください！(3/3)
+・Grid：全2,849行列の造形を一覧比較
+・Cards：種別/グループ/二部グラフ検索や規模ソート
+タイルをクリックすると2048×2048pxビューアで細部まで拡大できます！(3/3)
 ```
-（実測: 150文字 / Xウェイト 259 ≤ 280）
 
 ---
 
@@ -73,10 +68,9 @@ https://likr.github.io/suite-sparse-catalog/
 推奨添付画像: `social/sns_grid_showcase.png`（またはリンクカード `ogp.png` のみ）
 
 ```text
-SuiteSparse Visual Catalog: 330 large square sparse matrices (1M–10M nonzeros, up to 2.69M nodes) laid out on Metal GPU, rendered with Rust/wgpu, and arranged by DINOv2 + UMAP visual similarity across Map, Grid & Cards views.
+SuiteSparse Visual Catalog: 2,849 sparse matrices (<=100M edges; 2,171 square + 678 bipartite, up to 64.9M nodes / 97.7M edges) laid out on Metal, rendered with Rust/wgpu, and arranged by DINOv2 + UMAP similarity across Map, Grid & Cards.
 https://likr.github.io/suite-sparse-catalog/
 ```
-（実測: 270文字 / Xウェイト 249 ≤ 280、Bluesky 300文字以内にも対応）
 
 ---
 
@@ -85,13 +79,12 @@ https://likr.github.io/suite-sparse-catalog/
 推奨添付画像: `social/sns_grid_showcase.png` または `social/sns_grid_pure.png`（リンクカードにも `ogp.png` が自動適用）
 
 ```text
-SuiteSparse Matrix Collectionの非ゼロ要素100万〜1000万の大規模正方行列330個（81グループ・48分野）を全可視化し、DINOv2の視覚的類似度で並べたインタラクティブ図鑑「SuiteSparse Visual Catalog」を公開しました！
+SuiteSparse Matrix Collectionから1億エッジ以下の疎行列2,849個（正方2,171＋二部グラフ678、202グループ・90分野）を全可視化し、DINOv2の視覚的類似度で並べた図鑑「SuiteSparse Visual Catalog」を公開しました！
 
-Map / Grid / Cardsの3ビューや2048×2048px拡大ビューア、Top-8類似行列リンクで、メッシュ・格子・放射状・リングなど疎行列ごとの多様な構造を見比べられます。
+最大6,491万ノード・9,771万エッジまでMetalで計算し、Map / Grid / Cardsや2048px拡大ビューで構造を比較できます。
 
 https://likr.github.io/suite-sparse-catalog/
 ```
-（実測: 281文字 ≤ Bluesky 300文字上限）
 
 ---
 
@@ -100,14 +93,14 @@ https://likr.github.io/suite-sparse-catalog/
 推奨添付画像: `social/sns_grid_showcase.png`
 
 ```text
-I built the SuiteSparse Visual Catalog — an interactive web atlas visualizing all 330 square matrices with 1M–10M nonzeros (up to 2.69M nodes and 8.73M edges in the largest connected component) from the SuiteSparse Matrix Collection across 81 groups and 48 problem kinds.
+I expanded the SuiteSparse Visual Catalog — an interactive web atlas visualizing 2,849 sparse matrices with <=100M undirected edges (2,171 square unipartite + 678 rectangular bipartite graphs, spanning 202 groups and 90 problem kinds, up to 64.91M nodes and 97.71M edges in the largest connected component) from the SuiteSparse Matrix Collection.
 
 How it works:
-• Graph Layout: Each matrix is converted to a simple undirected graph (LCC) and laid out via DegTether Cauchy on Apple Silicon Metal with Tarjan bridge-subtree reattachment and spatial refinement.
-• Rendering: A Rust + wgpu 3-layer dark-mode renderer generates 2048×2048 full-resolution views and thumbnails with asinh mid-rank CDF scaling.
-• Visual Similarity Organization: D4-averaged DINOv2 ViT-S/14 embeddings power Top-8 visually similar links, a UMAP similarity map, and an optimal assignment Grid view placing all 330 networks side by side.
+• Graph Layout: Two-tier deterministic execution on Apple Silicon Metal — DegTether Cauchy in-core with Tarjan bridge-subtree reattachment and spatial refinement (2,832 matrices) plus OOC Multilevel (17 ultra-large-V matrices).
+• Rendering: A Rust + wgpu 3-layer dark-mode renderer generates 2048×2048 full-resolution views and 256×256 thumbnails with asinh mid-rank CDF scaling.
+• Visual Similarity Organization: D4-averaged DINOv2 ViT-S/14 embeddings power Top-8 visually similar links, a UMAP similarity map, and an optimal assignment Grid view placing all 2,849 networks side by side.
 
-Explore all three views (Map, Grid, Cards), filter by problem kind or group, and inspect full 2048px structures in your browser:
+Explore all three views (Map, Grid, Cards), filter by problem kind, group, or bipartite property, and inspect full 2048px structures in your browser:
 https://likr.github.io/suite-sparse-catalog/
 
 #DataVisualization #GraphDrawing #SparseMatrices #SuiteSparse #ScientificComputing #NetworkScience #RustLang
@@ -121,9 +114,9 @@ https://likr.github.io/suite-sparse-catalog/
 
 | ファイル | 解像度 / 格子 | 用途・特徴 |
 |---|---|---|
-| `web/public/images/ogp.png` | `1200×630`（`30×11`） | HTML の `og:image` / `twitter:image` 用。URL シェア時のリンクカードで自動表示されます。下部余白を確保しており X のドメイン表示と重なりません。 |
-| `social/sns_grid_showcase.png` | `2400×1800`（`22×15`） | 投稿へ画像を直接添付する際の第一候補。タイトル・`330 Matrices / 81 Groups / 48 Kinds` ピル・URL・パイプラインフッターを含み、タイムライン上でひと目で内容が伝わります（4.48 MB / X の 5 MB 上限未満）。 |
-| `social/sns_grid_pure.png` | `2400×1656`（`22×15`） | テキストなしの純粋な全 330 行列一覧ウォール。画像そのものの造形美を強調したい投稿や、スレッドの 2・3 投目、Bluesky / Instagram 等のビジュアル重視投稿向け（4.55 MB / X の 5 MB 上限未満）。 |
+| `web/public/images/ogp.png` | `1200×630`（`77×37`） | HTML の `og:image` / `twitter:image` 用。URL シェア時のリンクカードで自動表示されます（614,285 bytes / 0.61 MB）。下部余白を確保しており X のドメイン表示と重なりません。 |
+| `social/sns_grid_showcase.png` | `2400×1800`（`77×37`） | 投稿へ画像を直接添付する際の第一候補。タイトル・`2,849 Matrices / 202 Groups / 90 Kinds` ピル・URL・パイプラインフッターを含み、タイムライン上でひと目で内容が伝わります（3,109,415 bytes / 3.11 MB、X の 5 MB 上限未満）。 |
+| `social/sns_grid_pure.png` | `2400×1656`（`77×37`） | テキストなしの純粋な全 2,849 行列一覧ウォール。画像そのものの造形美を強調したい投稿や、スレッドの 2・3 投目、Bluesky / Instagram 等のビジュアル重視投稿向け（3,061,739 bytes / 3.06 MB、X の 5 MB 上限未満）。 |
 
 > **SNS 投稿時のヒント**: X でリンクカード（`ogp.png`）を大きく出したい場合は画像を添付せず URL のみを投稿し、タイムラインでの情報密度・解像度を最大化したい場合は `social/sns_grid_showcase.png` または `social/sns_grid_pure.png` を画像として直接添付してください。
 

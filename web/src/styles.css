@@ -518,7 +518,7 @@ body {
 
 .matrix-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 290px;
+  contain-intrinsic-size: auto 260px;
   display: flex;
   flex-direction: column;
   text-align: left;

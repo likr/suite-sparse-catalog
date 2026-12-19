@@ -286,7 +286,11 @@ export class CanvasMap {
     if (!node) return;
 
     this.setLayoutMode("map", true);
-    const targetZoom = clamp(Math.max(this.zoom, 4.2), MIN_ZOOM, MAX_ZOOM);
+    const targetZoom = clamp(
+      Math.max(this.zoom, Math.min(12, Math.sqrt(this.nodes.length) * 0.22)),
+      MIN_ZOOM,
+      MAX_ZOOM,
+    );
     const base = this.getBaseScale(0);
     const targetPanX = -(node.umapX - this.mapBounds.cx) * base * targetZoom;
     const targetPanY = -(node.umapY - this.mapBounds.cy) * base * targetZoom;

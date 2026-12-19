@@ -6,19 +6,26 @@ import json
 import math
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from pipeline.build_map import (
     REPO_ROOT,
     UMAP_MIN_DIST,
     UMAP_N_NEIGHBORS,
+    balance_asymmetric_tails,
+    build_catalog_payload,
+    collect_catalog_records,
     compress_radial_outliers,
     compute_umap_layout,
     normalize_aspect_preserving,
     relax_box_overlaps,
 )
+from pipeline.ssstats import MatrixEntry
+from pipeline.tests.test_catalog_schema import validate_catalog_data
 
 
 def test_compress_radial_outliers_pulls_distant_island_without_perturbing_bulk() -> None:
@@ -91,6 +98,38 @@ def test_compress_radial_outliers_handles_degenerate_and_small_inputs() -> None:
         compress_radial_outliers(unit_pts, excess_scale=0.0)
     with pytest.raises(ValueError, match="excess_scale"):
         compress_radial_outliers(unit_pts, excess_scale=float("inf"))
+
+
+def test_balance_asymmetric_tails_centers_skewed_distribution_and_handles_edge_cases() -> None:
+    empty = np.empty((0, 2), dtype=np.float64)
+    assert balance_asymmetric_tails(empty).shape == (0, 2)
+
+    tiny = np.array([[0.0, 0.0], [100.0, 0.0], [1.0, 1.0]], dtype=np.float64)
+    assert np.allclose(balance_asymmetric_tails(tiny), tiny)
+
+    # Degenerate collinear line (no spread on x)
+    collinear = np.column_stack([np.ones(20), np.linspace(-5.0, 15.0, 20)])
+    bal_col = balance_asymmetric_tails(collinear)
+    assert np.all(np.isfinite(bal_col))
+    assert np.allclose(bal_col[:, 0], 0.0)
+
+    # Strongly asymmetric left/lower outlier tail + bulk
+    rng = np.random.default_rng(7)
+    bulk = rng.normal(loc=[5.0, 11.0], scale=[2.5, 2.0], size=(2800, 2))
+    tail = rng.normal(loc=[-25.0, -6.0], scale=[2.0, 1.5], size=(72, 2))
+    coords = np.vstack([bulk, tail])
+
+    tamed = compress_radial_outliers(coords)
+    balanced = balance_asymmetric_tails(tamed)
+    norm = normalize_aspect_preserving(balanced, low=0.08, high=0.92, max_aspect_squeeze=1.15)
+    assert np.all(np.isfinite(norm))
+    assert abs(float(np.median(norm[:, 0])) - 0.5) < 0.05
+    assert abs(float(np.median(norm[:, 1])) - 0.5) < 0.05
+
+    with pytest.raises(ValueError, match="bulk_percentile"):
+        balance_asymmetric_tails(coords, bulk_percentile=100.0)
+    with pytest.raises(ValueError, match="tail_cap_mult"):
+        balance_asymmetric_tails(coords, tail_cap_mult=1.0)
 
 
 def test_normalize_aspect_preserving_edge_cases_and_aspect_easing() -> None:
@@ -277,7 +316,7 @@ def test_live_catalog_map_view_balance_and_non_overlap() -> None:
     summary = data["summary"]
     matrices = data["matrices"]
     k = len(matrices)
-    assert k == 330
+    assert k >= 330
     assert summary["umapParams"]["nNeighbors"] == UMAP_N_NEIGHBORS
     assert summary["umapParams"]["minDist"] == UMAP_MIN_DIST
 
@@ -301,10 +340,11 @@ def test_live_catalog_map_view_balance_and_non_overlap() -> None:
     assert min(quadrants) >= int(0.15 * k), f"Skewed quadrant counts: {quadrants}"
 
     # No flat wall pile-up along any boundary
-    assert int(np.sum(xs <= 0.035)) <= 10
-    assert int(np.sum(xs >= 0.965)) <= 10
-    assert int(np.sum(ys <= 0.035)) <= 10
-    assert int(np.sum(ys >= 0.965)) <= 10
+    edge_limit = max(10, int(0.03 * k))
+    assert int(np.sum(xs <= 0.035)) <= edge_limit
+    assert int(np.sum(xs >= 0.965)) <= edge_limit
+    assert int(np.sum(ys <= 0.035)) <= edge_limit
+    assert int(np.sum(ys >= 0.965)) <= edge_limit
 
     # Zero tile overlaps at the web CanvasMap tile size: min(0.052, 0.72 / sqrt(k))
     web_tile_size = min(0.052, 0.72 / math.sqrt(k))
@@ -313,3 +353,201 @@ def test_live_catalog_map_view_balance_and_non_overlap() -> None:
     dy = np.abs(ys[tri_j] - ys[tri_i])
     overlaps = int(np.sum((dx < web_tile_size) & (dy < web_tile_size)))
     assert overlaps == 0, f"Expected 0 tile overlaps at web tile size {web_tile_size:.5f}, found {overlaps}"
+
+
+def test_relax_box_overlaps_scale_2872_non_overlap() -> None:
+    k_count = 2872
+    rng = np.random.default_rng(42)
+    bulk = rng.normal(loc=[4.8, 11.2], scale=[3.0, 2.6], size=(k_count - 120, 2))
+    tail = rng.normal(loc=[-22.0, -5.0], scale=[2.5, 1.5], size=(120, 2))
+    raw = np.vstack([bulk, tail])
+
+    tamed = compress_radial_outliers(raw)
+    balanced = balance_asymmetric_tails(tamed)
+    pts = normalize_aspect_preserving(balanced, low=0.08, high=0.92, max_aspect_squeeze=1.15)
+
+    relaxed = relax_box_overlaps(
+        pts,
+        iterations=3000,
+        damping=0.50,
+        clamp_low=0.03,
+        clamp_high=0.97,
+    )
+    assert relaxed.shape == (k_count, 2)
+    assert np.all(np.isfinite(relaxed))
+    assert np.all((relaxed >= 0.03) & (relaxed <= 0.97))
+
+    xs, ys = relaxed[:, 0], relaxed[:, 1]
+    assert abs(float(xs.mean()) - 0.5) < 0.05
+    assert abs(float(ys.mean()) - 0.5) < 0.05
+    assert abs(float(np.median(xs)) - 0.5) < 0.05
+    assert abs(float(np.median(ys)) - 0.5) < 0.05
+    cx = 0.5 * float(xs.min() + xs.max())
+    cy = 0.5 * float(ys.min() + ys.max())
+    quadrants = [
+        int(np.sum((xs < cx) & (ys < cy))),
+        int(np.sum((xs >= cx) & (ys < cy))),
+        int(np.sum((xs < cx) & (ys >= cy))),
+        int(np.sum((xs >= cx) & (ys >= cy))),
+    ]
+    assert min(quadrants) >= int(0.15 * k_count)
+
+    web_tile = min(0.052, 0.72 / math.sqrt(k_count))
+    ti, tj = np.triu_indices(k_count, k=1)
+    dx = np.abs(xs[tj] - xs[ti])
+    dy = np.abs(ys[tj] - ys[ti])
+    overlaps = int(np.sum((dx < web_tile) & (dy < web_tile)))
+    assert overlaps == 0, f"Expected 0 tile overlaps at K={k_count}, found {overlaps}"
+
+
+def test_collect_catalog_records_and_build_payload_mixed_deg_tether_and_multilevel(
+    tmp_path: Path,
+) -> None:
+    telemetry_dir = tmp_path / "telemetry"
+    thumbs_dir = tmp_path / "thumbs"
+    full_dir = tmp_path / "full"
+    telemetry_dir.mkdir(parents=True, exist_ok=True)
+    thumbs_dir.mkdir(parents=True, exist_ok=True)
+    full_dir.mkdir(parents=True, exist_ok=True)
+
+    entries = [
+        MatrixEntry(
+            group="HB",
+            name="bcsstk01",
+            nrows=48,
+            ncols=48,
+            nnz=400,
+            is_real=1,
+            is_binary=0,
+            is_2d3d=1,
+            is_spd=1,
+            pattern_symmetry=1.0,
+            numeric_symmetry=1.0,
+            kind="structural problem",
+            pattern_entries=400,
+        ),
+        MatrixEntry(
+            group="Pajek",
+            name="Cities",
+            nrows=55,
+            ncols=46,
+            nnz=1342,
+            is_real=1,
+            is_binary=0,
+            is_2d3d=0,
+            is_spd=0,
+            pattern_symmetry=0.0,
+            numeric_symmetry=0.0,
+            kind="bipartite graph",
+            pattern_entries=1342,
+        ),
+        MatrixEntry(
+            group="MAWI",
+            name="mawi_large",
+            nrows=68_863_315,
+            ncols=68_863_315,
+            nnz=143_414_960,
+            is_real=1,
+            is_binary=1,
+            is_2d3d=0,
+            is_spd=0,
+            pattern_symmetry=1.0,
+            numeric_symmetry=1.0,
+            kind="undirected graph",
+            pattern_entries=143_414_960,
+        ),
+    ]
+
+    latest_manifest = {}
+    tel_configs = [
+        ("DegTether", "Metal", "InCore", 48, 176),
+        ("deg-tether", "Metal", "in-core", 101, 1342),
+        ("Multilevel", "Metal", "OutOfCore", 68_863_315, 71_707_480),
+    ]
+    for entry, (method, backend, residency, v_lcc, e_lcc) in zip(entries, tel_configs, strict=True):
+        latest_manifest[entry.id] = {
+            "id": entry.id,
+            "status": "ok",
+            "raw_components": 1,
+        }
+        Image.new("RGB", (16, 16), (11, 15, 23)).save(thumbs_dir / f"{entry.slug}.webp", format="WEBP")
+        Image.new("RGB", (16, 16), (11, 15, 23)).save(full_dir / f"{entry.slug}.webp", format="WEBP")
+        (telemetry_dir / f"{entry.slug}.json").write_text(
+            json.dumps(
+                {
+                    "num_nodes": v_lcc,
+                    "num_edges": e_lcc,
+                    "opt_ms": 100.0,
+                    "prep_ms": 15.0,
+                    "total_ms": 120.0,
+                    "peak_host_prep_bytes": 1048576,
+                    "metal_allocated_bytes": 524288,
+                    "effective_config": {
+                        "method": method,
+                        "backend": backend,
+                        "residency": residency,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    rendered, skipped, failed = collect_catalog_records(
+        entries,
+        latest_manifest,
+        telemetry_dir=telemetry_dir,
+        thumbs_dir=thumbs_dir,
+        full_dir=full_dir,
+    )
+    assert len(rendered) == 3
+    assert skipped == []
+    assert failed == 0
+
+    umap_coords = np.array([[0.2, 0.3], [0.5, 0.5], [0.8, 0.7]], dtype=np.float64)
+    grid_positions = [(0, 0), (1, 0), (0, 1)]
+    top_similar = [
+        [{"id": "Pajek/Cities", "score": 0.9}, {"id": "MAWI/mawi_large", "score": 0.4}],
+        [{"id": "HB/bcsstk01", "score": 0.9}, {"id": "MAWI/mawi_large", "score": 0.5}],
+        [{"id": "Pajek/Cities", "score": 0.5}, {"id": "HB/bcsstk01", "score": 0.4}],
+    ]
+
+    mixed_payload = build_catalog_payload(
+        ssstats_entries=entries,
+        rendered=rendered,
+        skipped=skipped,
+        failed_count=failed,
+        umap_coords=umap_coords,
+        eff_neighbors=2,
+        grid_positions=grid_positions,
+        grid_cols=2,
+        grid_rows=2,
+        atlas_cols=2,
+        atlas_rows=2,
+        top_similar=top_similar,
+    )
+    validate_catalog_data(mixed_payload, web_public_dir=None, require_expanded_fields=True)
+    assert mixed_payload["matrices"][0]["isBipartite"] is False
+    assert mixed_payload["matrices"][0]["layout"]["residency"] == "InCore"
+    assert mixed_payload["matrices"][1]["isBipartite"] is True
+    assert mixed_payload["matrices"][1]["layout"]["residency"] == "InCore"
+    assert mixed_payload["matrices"][2]["layout"]["method"] == "Multilevel"
+    assert mixed_payload["matrices"][2]["layout"]["residency"] == "OutOfCore"
+    assert "Multilevel" in mixed_payload["summary"]["method"]
+
+    # DegTether-only payload keeps DegTether-only summary method
+    dt_only_payload = build_catalog_payload(
+        ssstats_entries=entries[:2],
+        rendered=rendered[:2],
+        skipped=[],
+        failed_count=0,
+        umap_coords=umap_coords[:2],
+        eff_neighbors=1,
+        grid_positions=[(0, 0), (1, 0)],
+        grid_cols=2,
+        grid_rows=1,
+        atlas_cols=2,
+        atlas_rows=1,
+        top_similar=[[{"id": "Pajek/Cities", "score": 0.9}], [{"id": "HB/bcsstk01", "score": 0.9}]],
+    )
+    validate_catalog_data(dt_only_payload, web_public_dir=None, require_expanded_fields=True)
+    assert "Multilevel" not in dt_only_payload["summary"]["method"]

@@ -335,16 +335,26 @@ def render_ogp_image(
     thumbs_dir: Path,
     font_spec: FontSpec = DEFAULT_FONT_SPEC,
 ) -> Image.Image:
-    """Render 1200x630 OGP card featuring the 30x11 similarity grid and clean header."""
+    """Render 1200x630 OGP card featuring the similarity grid and clean header."""
     width, height = 1200, 630
     ss = 2
-    tile_px = 37
-    gap_px = 2
+    y0 = 152
+    avail_w = width - 32
+    avail_h = height - y0 - 20
+    gap_px = 2 if grid_cols <= 40 else 1
+    tile_px = min(
+        (avail_w - (grid_cols - 1) * gap_px) // grid_cols,
+        (avail_h - (grid_rows - 1) * gap_px) // grid_rows,
+    )
+    if tile_px < 4:
+        gap_px = 0
+        tile_px = min(avail_w // grid_cols, avail_h // grid_rows)
+    tile_px = max(1, tile_px)
+    border_px = 0 if tile_px <= 16 or gap_px == 0 else 1
     grid_w = grid_cols * tile_px + (grid_cols - 1) * gap_px
     grid_h = grid_rows * tile_px + (grid_rows - 1) * gap_px
     x0 = (width - grid_w) // 2
-    y0 = 152
-    if grid_w > width - 16 or y0 + grid_h > height - 24:
+    if grid_w > width - 16 or y0 + grid_h > height - 16:
         raise ValueError(
             f"OGP grid {grid_cols}x{grid_rows} ({grid_w}x{grid_h}) overflows 1200x630 frame"
         )
@@ -376,7 +386,7 @@ def render_ogp_image(
     kinds_count = int(summary.get("kindsCount", len({m["kind"] for m in matrices})))
     draw.text(
         (text_x, 75 * ss),
-        f"{rendered_count} Large Sparse Matrices (1M–10M Nonzeros) · Similarity Grid",
+        f"{rendered_count} Sparse Matrices (≤100M Edges) · Similarity Grid",
         font=sub_font,
         fill=TEXT_MUTED_RGBA,
         anchor="lt",
@@ -425,7 +435,7 @@ def render_ogp_image(
         y0=y0,
         tile_px=tile_px,
         gap_px=gap_px,
-        border_px=1,
+        border_px=border_px,
     )
     return base
 
@@ -442,10 +452,10 @@ def render_showcase_image(
     height: int = 1800,
     font_spec: FontSpec = DEFAULT_FONT_SPEC,
 ) -> Image.Image:
-    """Render 4:3 high-resolution showcase image centered on the 22x15 similarity grid."""
+    """Render 4:3 high-resolution showcase image centered on the similarity grid."""
     scale = width / 2400.0
     ss = 2
-    gap_px = max(2, round(4 * scale))
+    gap_px = 1 if grid_cols >= 40 else max(2, round(4 * scale))
     pad_x = round(36 * scale)
     header_h = round(146 * scale)
     footer_h = round(56 * scale)
@@ -456,6 +466,11 @@ def render_showcase_image(
         (avail_w - (grid_cols - 1) * gap_px) // grid_cols,
         (avail_h - (grid_rows - 1) * gap_px) // grid_rows,
     )
+    if tile_px < 4:
+        gap_px = 0
+        tile_px = min(avail_w // grid_cols, avail_h // grid_rows)
+    tile_px = max(1, tile_px)
+    border_px = 0 if tile_px <= 16 or gap_px == 0 else 1
     grid_w = grid_cols * tile_px + (grid_cols - 1) * gap_px
     grid_h = grid_rows * tile_px + (grid_rows - 1) * gap_px
     x0 = (width - grid_w) // 2
@@ -490,7 +505,7 @@ def render_showcase_image(
     kinds_count = int(summary.get("kindsCount", len({m["kind"] for m in matrices})))
     draw.text(
         (text_x, round(86 * scale) * ss),
-        f"All {rendered_count} Square Matrices (1M–10M Nonzeros) · Visual Similarity Grid",
+        f"All {rendered_count} Matrices (≤100M Edges) · Visual Similarity Grid",
         font=sub_font,
         fill=TEXT_MUTED_RGBA,
         anchor="lt",
@@ -526,9 +541,15 @@ def render_showcase_image(
     draw.line([(side_s, div_y), (right_s, div_y)], fill=DIVIDER_RGBA, width=ss)
 
     footer_y = ((y0 + grid_h + height) // 2) * ss
+    method_str = str(summary.get("method", "")).lower()
+    layout_label = (
+        "DegTether & Multilevel (Metal)"
+        if "multilevel" in method_str
+        else "DegTether Cauchy (Metal)"
+    )
     draw.text(
         (side_s, footer_y),
-        "DegTether Cauchy (Metal) · DINOv2 ViT-S/14 + UMAP Similarity Grid",
+        f"{layout_label} · DINOv2 ViT-S/14 + UMAP Similarity Grid",
         font=footer_font,
         fill=TEXT_FOOTER_RGBA,
         anchor="lm",
@@ -551,7 +572,7 @@ def render_showcase_image(
         y0=y0,
         tile_px=tile_px,
         gap_px=gap_px,
-        border_px=1,
+        border_px=border_px,
     )
     return base
 
@@ -568,12 +589,19 @@ def render_pure_grid_image(
 ) -> Image.Image:
     """Render text-free gallery wall of all matrices in the similarity grid."""
     scale = width / 2400.0
-    gap_px = max(2, round(4 * scale))
+    gap_px = 1 if grid_cols >= 40 else max(2, round(4 * scale))
     pad = max(8, round(14 * scale))
+    avail_w = width - 2 * pad
+    avail_h = height - 2 * pad
     tile_px = min(
-        (width - 2 * pad - (grid_cols - 1) * gap_px) // grid_cols,
-        (height - 2 * pad - (grid_rows - 1) * gap_px) // grid_rows,
+        (avail_w - (grid_cols - 1) * gap_px) // grid_cols,
+        (avail_h - (grid_rows - 1) * gap_px) // grid_rows,
     )
+    if tile_px < 4:
+        gap_px = 0
+        tile_px = min(avail_w // grid_cols, avail_h // grid_rows)
+    tile_px = max(1, tile_px)
+    border_px = 0 if tile_px <= 16 or gap_px == 0 else 1
     grid_w = grid_cols * tile_px + (grid_cols - 1) * gap_px
     grid_h = grid_rows * tile_px + (grid_rows - 1) * gap_px
     x0 = (width - grid_w) // 2
@@ -589,7 +617,7 @@ def render_pure_grid_image(
         y0=y0,
         tile_px=tile_px,
         gap_px=gap_px,
-        border_px=1,
+        border_px=border_px,
     )
     return canvas
 
@@ -629,7 +657,14 @@ def build_social_assets(
     sns_cols, sns_rows = choose_grid_shape(len(matrices), target_aspect=1.45)
     sns_assign = assign_rectangular_grid(matrices, src_cols, src_rows, sns_cols, sns_rows)
 
-    showcase_dims = [(2400, 1800), (2000, 1500), (1800, 1350), (1600, 1200)]
+    showcase_dims = [
+        (2400, 1800),
+        (2000, 1500),
+        (1800, 1350),
+        (1600, 1200),
+        (1400, 1050),
+        (1200, 900),
+    ]
     showcase_size = (0, 0)
     showcase_bytes = 0
     for w, h in showcase_dims:
@@ -654,8 +689,20 @@ def build_social_assets(
             showcase_bytes / (1024 * 1024),
             MAX_SNS_BYTES / (1024 * 1024),
         )
+    if showcase_bytes > MAX_SNS_BYTES:
+        raise RuntimeError(
+            f"Showcase PNG size {showcase_bytes} bytes exceeds MAX_SNS_BYTES={MAX_SNS_BYTES} "
+            f"at minimum resolution {showcase_size}"
+        )
 
-    pure_dims = [(2400, 1656), (2000, 1380), (1800, 1242), (1600, 1104)]
+    pure_dims = [
+        (2400, 1656),
+        (2000, 1380),
+        (1800, 1242),
+        (1600, 1104),
+        (1400, 966),
+        (1200, 828),
+    ]
     pure_size = (0, 0)
     pure_bytes = 0
     for w, h in pure_dims:
@@ -678,6 +725,11 @@ def build_social_assets(
             h,
             pure_bytes / (1024 * 1024),
             MAX_SNS_BYTES / (1024 * 1024),
+        )
+    if pure_bytes > MAX_SNS_BYTES:
+        raise RuntimeError(
+            f"Pure grid PNG size {pure_bytes} bytes exceeds MAX_SNS_BYTES={MAX_SNS_BYTES} "
+            f"at minimum resolution {pure_size}"
         )
 
     result = {

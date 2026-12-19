@@ -56,6 +56,17 @@ class MatrixEntry:
     def page_url(self) -> str:
         return f"https://sparse.tamu.edu/{self.group}/{self.name}"
 
+    @property
+    def is_bipartite(self) -> bool:
+        return self.nrows != self.ncols
+
+    @property
+    def estimated_undirected_edges(self) -> int:
+        # Exact undirected pre-LCC/self-loop estimate from SuiteSparse ssstats:
+        # pattern_symmetry = 2p / (2p + s), so undirected count = (1 - 0.5 * pattern_symmetry) * nnz
+        # (for rectangular matrices pattern_symmetry == 0.0, yielding nnz).
+        return int(round((1.0 - 0.5 * self.pattern_symmetry) * self.nnz))
+
 
 def _download_ssstats(cache_path: Path, timeout_s: float = 60.0) -> None:
     cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -91,11 +102,23 @@ def _download_ssstats(cache_path: Path, timeout_s: float = 60.0) -> None:
         tmp_path.unlink(missing_ok=True)
 
 
-def load_ssstats(cache_path: Path, refresh: bool = False) -> list[MatrixEntry]:
+def load_ssstats(
+    cache_path: Path,
+    refresh: bool = False,
+    *,
+    max_edges: int = 100_000_000,
+    min_edges: int = 1,
+    include_rectangular: bool = True,
+) -> list[MatrixEntry]:
     """
-    Load and filter square matrices with 1,000,000 <= nnz <= 10,000,000 from ssstats.csv.
+    Load and filter square and (optionally) rectangular matrices from ssstats.csv.
     Downloads atomically to `cache_path` if missing or `refresh=True`.
     """
+    if max_edges < 0:
+        raise ValueError(f"max_edges must be non-negative, got {max_edges}")
+    if min_edges < 0:
+        raise ValueError(f"min_edges must be non-negative, got {min_edges}")
+
     path = Path(cache_path)
     if refresh or not path.exists():
         _download_ssstats(path)
@@ -114,25 +137,29 @@ def load_ssstats(cache_path: Path, refresh: bool = False) -> list[MatrixEntry]:
             nrows = int(row[2])
             ncols = int(row[3])
             nnz = int(row[4])
-            if nrows != ncols or not (1_000_000 <= nnz <= 10_000_000):
+            if not include_rectangular and nrows != ncols:
                 continue
-            entries.append(
-                MatrixEntry(
-                    group=row[0].strip(),
-                    name=row[1].strip(),
-                    nrows=nrows,
-                    ncols=ncols,
-                    nnz=nnz,
-                    is_real=int(row[5]),
-                    is_binary=int(row[6]),
-                    is_2d3d=int(row[7]),
-                    is_spd=int(row[8]),
-                    pattern_symmetry=float(row[9]),
-                    numeric_symmetry=float(row[10]),
-                    kind=row[11].strip(),
-                    pattern_entries=int(row[12]),
-                )
+            if nnz < min_edges:
+                continue
+            entry = MatrixEntry(
+                group=row[0].strip(),
+                name=row[1].strip(),
+                nrows=nrows,
+                ncols=ncols,
+                nnz=nnz,
+                is_real=int(row[5]),
+                is_binary=int(row[6]),
+                is_2d3d=int(row[7]),
+                is_spd=int(row[8]),
+                pattern_symmetry=float(row[9]),
+                numeric_symmetry=float(row[10]),
+                kind=row[11].strip(),
+                pattern_entries=int(row[12]),
             )
+            prefilter_limit = int(max_edges * 1.05) if nnz > max_edges else max_edges
+            if entry.estimated_undirected_edges > prefilter_limit:
+                continue
+            entries.append(entry)
 
     entries.sort(key=lambda e: (e.group.lower(), e.name.lower(), e.group, e.name))
     return entries

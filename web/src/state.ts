@@ -77,11 +77,13 @@ export function matchesFilter(matrix: CatalogMatrix, filter: FilterState): boole
     const hayKind = matrix.kind.toLowerCase();
     const hayGroup = matrix.group.toLowerCase();
     const hayName = matrix.name.toLowerCase();
+    const isBip = matrix.isBipartite ?? matrix.nrows !== matrix.ncols;
     if (
       !hayId.includes(q) &&
       !hayKind.includes(q) &&
       !hayGroup.includes(q) &&
-      !hayName.includes(q)
+      !hayName.includes(q) &&
+      !(isBip && "bipartite".includes(q))
     ) {
       return false;
     }
@@ -129,6 +131,7 @@ export function formatZoomPercent(scale: number): string {
 
 export function formatMatrixProperties(matrix: CatalogMatrix): string {
   const flags: string[] = [matrix.isReal ? "Real" : "Complex"];
+  if (matrix.isBipartite ?? matrix.nrows !== matrix.ncols) flags.push("Bipartite");
   if (matrix.isBinary) flags.push("Binary");
   if (matrix.is2d3d) flags.push("2D/3D");
   if (matrix.isSpd) flags.push("SPD");

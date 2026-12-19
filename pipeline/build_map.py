@@ -27,6 +27,7 @@ import numpy as np
 import umap
 from PIL import Image
 from scipy.optimize import linear_sum_assignment
+from scipy.spatial import cKDTree
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -332,6 +333,49 @@ def compress_radial_outliers(
     return pos
 
 
+def balance_asymmetric_tails(
+    coords: np.ndarray,
+    bulk_percentile: float = 90.0,
+    tail_cap_mult: float = 1.45,
+) -> np.ndarray:
+    """Symmetrically balance asymmetric bulk/outlier tails around the median per axis."""
+    if not math.isfinite(bulk_percentile) or not (0.0 < bulk_percentile < 100.0):
+        raise ValueError(f"bulk_percentile must be finite and in (0, 100), got {bulk_percentile}")
+    if not math.isfinite(tail_cap_mult) or tail_cap_mult <= 1.0:
+        raise ValueError(f"tail_cap_mult must be finite and > 1.0, got {tail_cap_mult}")
+    pos = np.array(coords, dtype=np.float64, copy=True)
+    if pos.shape[0] < 10:
+        return pos
+
+    med = np.median(pos, axis=0)
+    out = np.empty_like(pos)
+    for ax in (0, 1):
+        d_ax = pos[:, ax] - med[ax]
+        neg = -d_ax[d_ax < 0.0]
+        pos_d = d_ax[d_ax > 0.0]
+        if neg.size == 0 or pos_d.size == 0:
+            out[:, ax] = d_ax
+            continue
+        q_neg = float(np.percentile(neg, bulk_percentile))
+        q_pos = float(np.percentile(pos_d, bulk_percentile))
+        if q_neg <= 1e-12 or q_pos <= 1e-12:
+            out[:, ax] = d_ax
+            continue
+
+        target_bulk = 0.5 * (q_neg + q_pos)
+        target_cap = target_bulk * tail_cap_mult
+        slack = target_cap - target_bulk
+        out[:, ax] = 0.0
+        for sign, mask, q_side in ((-1.0, d_ax < 0.0, q_neg), (1.0, d_ax > 0.0, q_pos)):
+            scale = max(0.5, min(2.0, target_bulk / q_side))
+            vals = np.abs(d_ax[mask]) * scale
+            over = vals > target_bulk
+            if np.any(over):
+                vals[over] = target_bulk + slack * np.tanh((vals[over] - target_bulk) / slack)
+            out[mask, ax] = sign * vals
+    return out
+
+
 def normalize_aspect_preserving(
     coords: np.ndarray,
     low: float = 0.06,
@@ -395,22 +439,38 @@ def relax_box_overlaps(
     target_box = box_size + 1e-6
     step_cap = box_size * 0.50
     momentum_beta = 0.45
-    tri_i, tri_j = np.triu_indices(k_count, k=1)
+    use_kdtree = k_count > 512
+    tri_i, tri_j = (np.empty(0, dtype=np.intp), np.empty(0, dtype=np.intp)) if use_kdtree else np.triu_indices(k_count, k=1)
     avail = clamp_high - clamp_low
     mid = 0.5 * (clamp_low + clamp_high)
     vel = np.zeros_like(pos)
 
     for _ in range(iterations):
-        dx = pos[tri_j, 0] - pos[tri_i, 0]
-        dy = pos[tri_j, 1] - pos[tri_i, 1]
-        overlap_mask = (np.abs(dx) < box_size) & (np.abs(dy) < box_size)
-        if not np.any(overlap_mask):
-            break
-
-        ii = tri_i[overlap_mask]
-        jj = tri_j[overlap_mask]
-        odx = dx[overlap_mask]
-        ody = dy[overlap_mask]
+        if use_kdtree:
+            pairs = cKDTree(pos).query_pairs(r=box_size, p=np.inf, output_type="ndarray")
+            if pairs.shape[0] == 0:
+                break
+            cand_i = pairs[:, 0]
+            cand_j = pairs[:, 1]
+            dx = pos[cand_j, 0] - pos[cand_i, 0]
+            dy = pos[cand_j, 1] - pos[cand_i, 1]
+            overlap_mask = (np.abs(dx) < box_size) & (np.abs(dy) < box_size)
+            if not np.any(overlap_mask):
+                break
+            ii = cand_i[overlap_mask]
+            jj = cand_j[overlap_mask]
+            odx = dx[overlap_mask]
+            ody = dy[overlap_mask]
+        else:
+            dx = pos[tri_j, 0] - pos[tri_i, 0]
+            dy = pos[tri_j, 1] - pos[tri_i, 1]
+            overlap_mask = (np.abs(dx) < box_size) & (np.abs(dy) < box_size)
+            if not np.any(overlap_mask):
+                break
+            ii = tri_i[overlap_mask]
+            jj = tri_j[overlap_mask]
+            odx = dx[overlap_mask]
+            ody = dy[overlap_mask]
         dist = np.hypot(odx, ody)
 
         ux = np.empty_like(dist)
@@ -507,15 +567,16 @@ def compute_umap_layout(embeddings: np.ndarray) -> tuple[np.ndarray, int]:
         raise RuntimeError(f"UMAP produced invalid coordinates: shape={raw_coords.shape}")
 
     tamed = compress_radial_outliers(raw_coords)
+    balanced = balance_asymmetric_tails(tamed)
     normalized = normalize_aspect_preserving(
-        tamed,
+        balanced,
         low=0.08,
         high=0.92,
         max_aspect_squeeze=1.15,
     )
     relaxed = relax_box_overlaps(
         normalized,
-        iterations=500,
+        iterations=3000,
         damping=0.50,
         clamp_low=0.03,
         clamp_high=0.97,
@@ -600,6 +661,17 @@ def build_umap_preview(
     _atomic_save_image(canvas, preview_path, format="PNG")
 
 
+def _normalize_residency(value: Any) -> str:
+    """Normalize memory residency string to PascalCase (`InCore` / `OutOfCore`)."""
+    raw = str(value or "").strip()
+    low = raw.lower()
+    if low in ("outofcore", "out-of-core", "out_of_core", "ooc"):
+        return "OutOfCore"
+    if low in ("incore", "in-core", "in_core", ""):
+        return "InCore"
+    return raw
+
+
 def build_catalog_payload(
     ssstats_entries: list[MatrixEntry],
     rendered: list[RenderedItem],
@@ -614,7 +686,7 @@ def build_catalog_payload(
     atlas_rows: int,
     top_similar: list[list[dict[str, Any]]],
 ) -> dict[str, Any]:
-    """Assemble `web/public/data/catalog.json` dictionary matching SPEC §3.6."""
+    """Assemble `web/public/data/catalog.json` dictionary."""
     matrices_json: list[dict[str, Any]] = []
     for idx, item in enumerate(rendered):
         entry = item.entry
@@ -624,6 +696,9 @@ def build_catalog_payload(
         if not isinstance(eff_cfg, dict):
             eff_cfg = {}
         col, row = grid_positions[idx]
+        method_val = str(eff_cfg.get("method") or tel.get("method") or "rn-tsnet")
+        backend_val = str(eff_cfg.get("backend") or tel.get("backend") or "metal")
+        residency_val = _normalize_residency(eff_cfg.get("residency") or tel.get("residency"))
 
         matrices_json.append(
             {
@@ -635,6 +710,7 @@ def build_catalog_payload(
                 "nrows": int(entry.nrows),
                 "ncols": int(entry.ncols),
                 "nnz": int(entry.nnz),
+                "isBipartite": bool(entry.nrows != entry.ncols),
                 "isReal": bool(entry.is_real),
                 "isBinary": bool(entry.is_binary),
                 "is2d3d": bool(entry.is_2d3d),
@@ -645,8 +721,9 @@ def build_catalog_payload(
                 "eLcc": int(tel["num_edges"]),
                 "rawComponents": int(man.get("raw_components") or 1),
                 "layout": {
-                    "method": str(eff_cfg.get("method", "rn-tsnet")),
-                    "backend": str(eff_cfg.get("backend", "metal")),
+                    "method": method_val,
+                    "backend": backend_val,
+                    "residency": residency_val,
                     "optMs": float(tel["opt_ms"]),
                     "prepMs": float(tel["prep_ms"]),
                     "totalMs": float(tel["total_ms"]),
@@ -669,6 +746,18 @@ def build_catalog_payload(
             }
         )
 
+    has_multilevel = any(
+        "multilevel" in m["layout"]["method"].lower() or m["layout"]["residency"] == "OutOfCore"
+        for m in matrices_json
+    )
+    summary_method = (
+        "DegTether Cauchy (Metal in-core, seed=42, iters=2000, k2=32, spring=0.18/q=2, "
+        "coercive=0.04, lr_div=2.0, bridge-reattach=2.5/0.02, refine=2) + "
+        "OOC Multilevel (Metal out-of-core for large-V graphs, iters=120, k2=32, lr_div=2.0, refine=2)"
+        if has_multilevel
+        else "DegTether Cauchy (Metal in-core, seed=42, iters=2000, k2=32, spring=0.18/q=2, coercive=0.04, lr_div=2.0, bridge-reattach=2.5/0.02, refine=2, wgpu render)"
+    )
+
     return {
         "version": 1,
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -679,7 +768,7 @@ def build_catalog_payload(
             "failedCount": int(failed_count),
             "groupsCount": len({item.entry.group for item in rendered}),
             "kindsCount": len({item.entry.kind for item in rendered}),
-            "method": "DegTether Cauchy (Metal in-core, seed=42, iters=2000, k2=32, spring=0.18/q=2, coercive=0.04, lr_div=2.0, bridge-reattach=2.5/0.02, refine=2, wgpu render)",
+            "method": summary_method,
             "embedding": "DINOv2 ViT-S/14 + D4 (8-way dihedral mean, 384-d L2)",
             "umapParams": {
                 "nNeighbors": int(eff_neighbors),

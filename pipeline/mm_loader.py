@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import http.client
 import os
 import posixpath
@@ -11,14 +12,17 @@ import tarfile
 import time
 import urllib.error
 import urllib.request
+import zlib
 from pathlib import Path
 
 import numba
 import numpy as np
+import pandas as pd
 
 from pipeline.ssstats import MatrixEntry, USER_AGENT
 
 _CHUNK_BYTES = 1024 * 1024
+_PANDAS_CHUNK_ROWS = 2_000_000
 _AUX_MTX_RE = re.compile(r"(_coord|_b|_x|_rhs[^/]*)\.mtx$", re.IGNORECASE)
 _VALID_FIELDS = frozenset({"real", "integer", "pattern", "complex"})
 _VALID_SYMMETRIES = frozenset({"general", "symmetric", "skew-symmetric", "hermitian"})
@@ -115,41 +119,53 @@ def download_and_extract_mtx(
                                 break
                             fp.write(chunk)
                 os.replace(tar_part, tar_file)
-                last_exc = None
-                break
+
+                with tarfile.open(tar_file, mode="r:gz") as tf:
+                    members = tf.getmembers()
+                    selected = _select_primary_mtx_member(members, entry.name)
+                    src = tf.extractfile(selected)
+                    if src is None:
+                        raise SkipMatrixError("failed to extract primary mtx member")
+                    with src:
+                        with open(mtx_part, "wb") as dst:
+                            while True:
+                                buf = src.read(_CHUNK_BYTES)
+                                if not buf:
+                                    break
+                                dst.write(buf)
+                os.replace(mtx_part, mtx_out)
+                return mtx_out
+            except SkipMatrixError:
+                raise
             except urllib.error.HTTPError as exc:
                 tar_part.unlink(missing_ok=True)
+                tar_file.unlink(missing_ok=True)
+                mtx_part.unlink(missing_ok=True)
                 if exc.code in (404, 410):
                     raise SkipMatrixError(f"http {exc.code}") from exc
                 last_exc = exc
                 if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
                     raise
                 time.sleep(1.5 * (2**attempt))
-            except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                http.client.HTTPException,
+                OSError,
+                tarfile.TarError,
+                EOFError,
+                zlib.error,
+            ) as exc:
                 tar_part.unlink(missing_ok=True)
+                tar_file.unlink(missing_ok=True)
+                mtx_part.unlink(missing_ok=True)
                 last_exc = exc
                 if attempt == 2:
                     raise
                 time.sleep(1.5 * (2**attempt))
 
-        if last_exc is not None:
-            raise last_exc
-
-        with tarfile.open(tar_file, mode="r:gz") as tf:
-            members = tf.getmembers()
-            selected = _select_primary_mtx_member(members, entry.name)
-            src = tf.extractfile(selected)
-            if src is None:
-                raise SkipMatrixError("failed to extract primary mtx member")
-            with src:
-                with open(mtx_part, "wb") as dst:
-                    while True:
-                        buf = src.read(_CHUNK_BYTES)
-                        if not buf:
-                            break
-                        dst.write(buf)
-        os.replace(mtx_part, mtx_out)
-        return mtx_out
+        assert last_exc is not None
+        raise last_exc
     finally:
         tar_part.unlink(missing_ok=True)
         tar_file.unlink(missing_ok=True)
@@ -276,15 +292,21 @@ def _filter_and_renumber_lcc_edges(
 
 def parse_mtx_and_extract_lcc(mtx_path: Path) -> tuple[int, np.ndarray, int, int]:
     """
-    Stream-parse a Matrix Market coordinate file, symmetrize and deduplicate
-    off-diagonal edges, extract the largest connected component in ascending
+    Stream-parse a Matrix Market coordinate file (square unipartite or rectangular bipartite),
+    symmetrize and deduplicate edges, extract the largest connected component in ascending
     original vertex order, and return:
     `(v_lcc, lcc_edges_u32_nx2, n_components, sym_edge_count)`.
     """
     path = Path(mtx_path)
+    key_chunks: list[np.ndarray | None] = []
+    cnt = 0
+
     with open(path, "r", encoding="latin-1", errors="replace") as fp:
         header_line = ""
-        for raw in fp:
+        while True:
+            raw = fp.readline()
+            if not raw:
+                break
             stripped = raw.strip()
             if stripped:
                 header_line = stripped
@@ -309,7 +331,10 @@ def parse_mtx_and_extract_lcc(mtx_path: Path) -> tuple[int, np.ndarray, int, int
             raise SkipMatrixError(f"unsupported MatrixMarket symmetry: {symmetry}")
 
         dim_line = ""
-        for raw in fp:
+        while True:
+            raw = fp.readline()
+            if not raw:
+                break
             stripped = raw.strip()
             if not stripped or stripped.startswith("%"):
                 continue
@@ -329,64 +354,110 @@ def parse_mtx_and_extract_lcc(mtx_path: Path) -> tuple[int, np.ndarray, int, int
         except ValueError as exc:
             raise SkipMatrixError(f"malformed dimension values: {dim_line!r}") from exc
 
-        if nrows != ncols:
-            raise SkipMatrixError("non-square matrix header")
-        if nrows < 2:
+        if nrows < 1 or ncols < 1:
+            raise SkipMatrixError(f"invalid matrix dimensions: {nrows}x{ncols}")
+        if nrows == ncols and nrows < 2:
             raise SkipMatrixError("nrows < 2")
         if nnz_file < 0:
             raise SkipMatrixError("negative nnz header")
 
-        cap = max(nnz_file, 1)
-        u_arr = np.empty(cap, dtype=np.uint32)
-        v_arr = np.empty(cap, dtype=np.uint32)
-        cnt = 0
+        is_rectangular = nrows != ncols
+        n_raw = (nrows + ncols) if is_rectangular else nrows
+        if n_raw < 2:
+            raise SkipMatrixError("vertex count < 2")
+        if n_raw >= 2**32:
+            raise SkipMatrixError(f"vertex count {n_raw} exceeds uint32 range")
 
-        for raw in fp:
+        # Advance past leading blank, whitespace-only, or '%' comment lines so pandas
+        # starts directly on the first actual coordinate line (avoiding EmptyDataError).
+        while True:
+            pos = fp.tell()
+            raw = fp.readline()
+            if not raw:
+                raise SkipMatrixError("no edges after self-loop removal")
             stripped = raw.strip()
-            if not stripped or stripped.startswith("%"):
-                continue
-            parts = stripped.split()
-            if len(parts) < 2:
-                raise SkipMatrixError("malformed coordinate line")
-            try:
-                i = int(parts[0])
-                j = int(parts[1])
-            except ValueError as exc:
-                raise SkipMatrixError("malformed coordinate indices") from exc
+            if stripped and not stripped.startswith("%"):
+                fp.seek(pos)
+                break
 
-            if i < 1 or i > nrows or j < 1 or j > ncols:
-                raise SkipMatrixError(f"coordinate out of bounds: ({i}, {j}) for {nrows}x{ncols}")
-            if i == j:
-                continue
+        try:
+            reader = pd.read_csv(
+                fp,
+                sep=r"\s+",
+                header=None,
+                comment="%",
+                skip_blank_lines=True,
+                usecols=[0, 1],
+                dtype={0: np.int64, 1: np.int64},
+                chunksize=_PANDAS_CHUNK_ROWS,
+                encoding="latin-1",
+            )
+            for chunk in reader:
+                i_col = chunk[0].to_numpy(dtype=np.int64, copy=False)
+                j_col = chunk[1].to_numpy(dtype=np.int64, copy=False)
+                if i_col.size == 0:
+                    continue
 
-            a = i - 1
-            b = j - 1
-            if a > b:
-                a, b = b, a
+                invalid = (i_col < 1) | (i_col > nrows) | (j_col < 1) | (j_col > ncols)
+                if np.any(invalid):
+                    bad_idx = int(np.flatnonzero(invalid)[0])
+                    raise SkipMatrixError(
+                        f"coordinate out of bounds: ({int(i_col[bad_idx])}, {int(j_col[bad_idx])}) "
+                        f"for {nrows}x{ncols}"
+                    )
 
-            if cnt >= len(u_arr):
-                new_cap = max(len(u_arr) * 2, cnt + 1)
-                u_new = np.empty(new_cap, dtype=np.uint32)
-                v_new = np.empty(new_cap, dtype=np.uint32)
-                u_new[:cnt] = u_arr[:cnt]
-                v_new[:cnt] = v_arr[:cnt]
-                u_arr = u_new
-                v_arr = v_new
+                if is_rectangular:
+                    a_chunk = (i_col - 1).astype(np.uint32, copy=False)
+                    b_chunk = (nrows + (j_col - 1)).astype(np.uint32, copy=False)
+                else:
+                    keep = i_col != j_col
+                    if not np.any(keep):
+                        continue
+                    i_keep = i_col[keep] - 1
+                    j_keep = j_col[keep] - 1
+                    a_chunk = np.minimum(i_keep, j_keep).astype(np.uint32, copy=False)
+                    b_chunk = np.maximum(i_keep, j_keep).astype(np.uint32, copy=False)
 
-            u_arr[cnt] = a
-            v_arr[cnt] = b
-            cnt += 1
+                keys_chunk = (a_chunk.astype(np.uint64) << np.uint64(32)) | b_chunk.astype(
+                    np.uint64
+                )
+                key_chunks.append(keys_chunk)
+                cnt += int(keys_chunk.size)
+        except pd.errors.EmptyDataError as exc:
+            if cnt == 0:
+                raise SkipMatrixError("no edges after self-loop removal") from exc
+        except (pd.errors.ParserError, ValueError, OverflowError) as exc:
+            raise SkipMatrixError(f"malformed coordinate indices: {exc}") from exc
 
     if cnt == 0:
         raise SkipMatrixError("no edges after self-loop removal")
 
-    u_slice = u_arr[:cnt]
-    v_slice = v_arr[:cnt]
-    keys = (u_slice.astype(np.uint64) << np.uint64(32)) | v_slice.astype(np.uint64)
-    del u_arr, v_arr, u_slice, v_slice
+    if len(key_chunks) == 1:
+        first_chunk = key_chunks[0]
+        assert first_chunk is not None
+        keys = first_chunk
+        key_chunks.clear()
+        del first_chunk
+    else:
+        keys = np.empty(cnt, dtype=np.uint64)
+        offset = 0
+        for idx in range(len(key_chunks)):
+            kc = key_chunks[idx]
+            assert kc is not None
+            key_chunks[idx] = None
+            n_kc = int(kc.size)
+            keys[offset : offset + n_kc] = kc
+            offset += n_kc
+        del kc
+    del key_chunks
 
-    uniq = np.unique(keys)
-    del keys
+    keys.sort()
+    mask = np.empty(keys.size, dtype=bool)
+    mask[0] = True
+    if keys.size > 1:
+        np.not_equal(keys[1:], keys[:-1], out=mask[1:])
+    uniq = keys[mask]
+    del keys, mask
 
     eu = (uniq >> np.uint64(32)).astype(np.uint32)
     ev = (uniq & np.uint64(0xFFFFFFFF)).astype(np.uint32)
@@ -396,39 +467,51 @@ def parse_mtx_and_extract_lcc(mtx_path: Path) -> tuple[int, np.ndarray, int, int
     if sym_edge_count == 0:
         raise SkipMatrixError("no edges after self-loop removal")
 
-    deg = _compute_undirected_degrees(eu, ev, nrows)
-    indptr = np.empty(nrows + 1, dtype=np.uint64)
+    deg = _compute_undirected_degrees(eu, ev, n_raw)
+    indptr = np.empty(n_raw + 1, dtype=np.uint64)
     indptr[0] = np.uint64(0)
     np.cumsum(deg, dtype=np.uint64, out=indptr[1:])
     del deg
 
-    indices = np.empty(int(indptr[nrows]), dtype=np.uint32)
+    indices = np.empty(int(indptr[n_raw]), dtype=np.uint32)
     cursor = indptr[:-1].copy()
     _fill_undirected_csr(eu, ev, cursor, indices)
     del cursor
 
-    orig_to_lcc, v_lcc, n_components = _extract_lcc_ascending_bfs(nrows, indptr, indices)
+    orig_to_lcc, v_lcc, n_components = _extract_lcc_ascending_bfs(n_raw, indptr, indices)
     del indptr, indices
 
     if v_lcc < 2:
+        del eu, ev, orig_to_lcc
+        gc.collect()
         raise SkipMatrixError("lcc vertices < 2")
 
     lcc_edges = _filter_and_renumber_lcc_edges(eu, ev, orig_to_lcc)
     del eu, ev, orig_to_lcc
 
     if lcc_edges.shape[0] == 0:
+        gc.collect()
         raise SkipMatrixError("no edges in lcc")
 
     # Monotonic ascending renumbering preserves sorted (a, b) order; verify/ensure lexicographic order.
     if lcc_edges.shape[0] > 1:
-        packed = (lcc_edges[:, 0].astype(np.uint64) << np.uint64(32)) | lcc_edges[:, 1].astype(np.uint64)
+        packed = (lcc_edges[:, 0].astype(np.uint64) << np.uint64(32)) | lcc_edges[:, 1].astype(
+            np.uint64
+        )
         if not bool(np.all(packed[:-1] < packed[1:])):
-            packed = np.unique(packed)
-            lcc_edges = np.empty((packed.size, 2), dtype=np.uint32)
-            lcc_edges[:, 0] = (packed >> np.uint64(32)).astype(np.uint32)
-            lcc_edges[:, 1] = (packed & np.uint64(0xFFFFFFFF)).astype(np.uint32)
+            packed.sort()
+            p_mask = np.empty(packed.size, dtype=bool)
+            p_mask[0] = True
+            np.not_equal(packed[1:], packed[:-1], out=p_mask[1:])
+            packed_uniq = packed[p_mask]
+            del p_mask
+            lcc_edges = np.empty((packed_uniq.size, 2), dtype=np.uint32)
+            lcc_edges[:, 0] = (packed_uniq >> np.uint64(32)).astype(np.uint32)
+            lcc_edges[:, 1] = (packed_uniq & np.uint64(0xFFFFFFFF)).astype(np.uint32)
+            del packed_uniq
         del packed
 
+    gc.collect()
     return int(v_lcc), np.ascontiguousarray(lcc_edges, dtype=np.uint32), int(n_components), sym_edge_count
 
 

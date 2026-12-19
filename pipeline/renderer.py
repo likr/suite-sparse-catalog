@@ -1518,7 +1518,7 @@ def render_graph_webp_gpu(
     edge_weight: float = 1.0,
     frame_quantile: float = 0.998,
     pad_frac: float = 0.04,
-    webp_quality: int = 85,
+    webp_quality: int = 60,
     thumb_webp_quality: int = 84,
     webp_method: int = 6,
     backend: str = "gpu",
@@ -1645,8 +1645,11 @@ def _render_graph_webp_numba(
     frame_quantile: float = 0.998,
     pad_frac: float = 0.04,
     chunk_size: int = 1_000_000,
+    webp_quality: int = 60,
 ) -> dict[str, Any]:
     """Reference Numba @njit 3-layer perceptual renderer + Pillow WebP export."""
+    if not (0 <= int(webp_quality) <= 100):
+        raise ValueError(f"webp_quality must be in 0..=100, got {webp_quality}")
     v_lcc = int(coords_f64.shape[0])
     w = int(size)
     h = int(size)
@@ -1751,7 +1754,7 @@ def _render_graph_webp_numba(
     thumb_tmp = thumb_path.with_name(f".{thumb_path.name}.{os.getpid()}.tmp")
     try:
         img = Image.fromarray(rgb_u8, mode="RGB")
-        img.save(full_tmp, format="WEBP", quality=85, method=6)
+        img.save(full_tmp, format="WEBP", quality=int(webp_quality), method=6)
         os.replace(full_tmp, full_path)
 
         thumb_img = img.resize(
@@ -1794,6 +1797,7 @@ def render_graph_webp(
     frame_quantile: float = 0.998,
     pad_frac: float = 0.04,
     chunk_size: int = 1_000_000,
+    webp_quality: int = 60,
     backend: str = "gpu",
     render_bin: Path | None = None,
 ) -> dict[str, Any]:
@@ -1842,6 +1846,7 @@ def render_graph_webp(
             frame_quantile=frame_quantile,
             pad_frac=pad_frac,
             chunk_size=chunk_size,
+            webp_quality=webp_quality,
         )
 
     from pipeline.mm_loader import write_edge_bin_v1
@@ -1872,6 +1877,7 @@ def render_graph_webp(
             edge_weight=edge_weight,
             frame_quantile=frame_quantile,
             pad_frac=pad_frac,
+            webp_quality=webp_quality,
             backend=rust_backend,
             render_bin=render_bin,
         )

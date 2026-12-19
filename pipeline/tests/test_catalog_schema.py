@@ -11,8 +11,13 @@ import pytest
 from PIL import Image
 
 
-def validate_catalog_data(data: dict[str, Any], web_public_dir: Path | None = None) -> None:
-    """Validate catalog.json structure and invariants against SPEC §3.6."""
+def validate_catalog_data(
+    data: dict[str, Any],
+    web_public_dir: Path | None = None,
+    *,
+    require_expanded_fields: bool = True,
+) -> None:
+    """Validate catalog.json structure and invariants."""
     assert data["version"] == 1
     assert isinstance(data["generatedAt"], str) and data["generatedAt"]
 
@@ -49,11 +54,24 @@ def validate_catalog_data(data: dict[str, Any], web_public_dir: Path | None = No
     for m in matrices:
         assert m["id"] == f"{m['group']}/{m['name']}"
         assert m["slug"] == f"{m['group']}__{m['name']}"
-        assert m["nrows"] == m["ncols"]
-        assert 1_000_000 <= m["nnz"] <= 10_000_000
+        assert isinstance(m["nrows"], int) and m["nrows"] >= 1
+        assert isinstance(m["ncols"], int) and m["ncols"] >= 1
+        assert isinstance(m["nnz"], int) and m["nnz"] >= 1
+        if require_expanded_fields or "isBipartite" in m:
+            assert isinstance(m["isBipartite"], bool)
+            assert m["isBipartite"] == (m["nrows"] != m["ncols"])
         assert m["vLcc"] >= 2
-        assert m["eLcc"] >= 1
+        assert 1 <= m["eLcc"] <= 100_000_000
         assert m["rawComponents"] >= 1
+
+        layout = m["layout"]
+        assert isinstance(layout, dict)
+        assert isinstance(layout["method"], str) and layout["method"]
+        assert isinstance(layout["backend"], str) and layout["backend"]
+        if require_expanded_fields or "residency" in layout:
+            assert layout["residency"] in ("InCore", "OutOfCore")
+        for key in ("optMs", "prepMs", "totalMs", "peakRssMb", "metalAllocMb"):
+            assert isinstance(layout[key], (int, float)) and math.isfinite(layout[key])
 
         ux = m["umap"]["x"]
         uy = m["umap"]["y"]
@@ -121,7 +139,7 @@ def test_synthetic_catalog_schema_validation() -> None:
             "failedCount": 0,
             "groupsCount": 2,
             "kindsCount": 1,
-            "method": "RN-tsNET (Metal in-core, seed=42, iters=1000)",
+            "method": "DegTether Cauchy (Metal in-core, seed=42, iters=2000)",
             "embedding": "DINOv2 ViT-S/14 + D4 (8-way dihedral mean, 384-d L2)",
             "umapParams": {"nNeighbors": 2, "minDist": 0.22, "metric": "cosine", "randomState": 42},
         },
@@ -137,6 +155,7 @@ def test_synthetic_catalog_schema_validation() -> None:
                 "nrows": 1000,
                 "ncols": 1000,
                 "nnz": 1_000_000,
+                "isBipartite": False,
                 "isReal": True,
                 "isBinary": False,
                 "is2d3d": True,
@@ -147,8 +166,9 @@ def test_synthetic_catalog_schema_validation() -> None:
                 "eLcc": 500000,
                 "rawComponents": 1,
                 "layout": {
-                    "method": "rn-tsnet",
-                    "backend": "metal",
+                    "method": "DegTether",
+                    "backend": "Metal",
+                    "residency": "InCore",
                     "optMs": 100.0,
                     "prepMs": 10.0,
                     "totalMs": 120.0,
@@ -172,6 +192,7 @@ def test_synthetic_catalog_schema_validation() -> None:
                 "nrows": 2000,
                 "ncols": 2000,
                 "nnz": 2_000_000,
+                "isBipartite": False,
                 "isReal": True,
                 "isBinary": False,
                 "is2d3d": False,
@@ -182,8 +203,9 @@ def test_synthetic_catalog_schema_validation() -> None:
                 "eLcc": 1000000,
                 "rawComponents": 1,
                 "layout": {
-                    "method": "rn-tsnet",
-                    "backend": "metal",
+                    "method": "DegTether",
+                    "backend": "Metal",
+                    "residency": "InCore",
                     "optMs": 200.0,
                     "prepMs": 20.0,
                     "totalMs": 230.0,
@@ -204,10 +226,156 @@ def test_synthetic_catalog_schema_validation() -> None:
     validate_catalog_data(sample, web_public_dir=None)
 
 
+def test_synthetic_expanded_bipartite_and_ooc_schema_validation() -> None:
+    sample = {
+        "version": 1,
+        "generatedAt": "2026-12-18T16:30:00Z",
+        "summary": {
+            "totalMatched": 3,
+            "renderedCount": 3,
+            "skippedCount": 0,
+            "failedCount": 0,
+            "groupsCount": 3,
+            "kindsCount": 2,
+            "method": "DegTether Cauchy + OOC Multilevel",
+            "embedding": "DINOv2 ViT-S/14 + D4 (8-way dihedral mean, 384-d L2)",
+            "umapParams": {"nNeighbors": 2, "minDist": 0.22, "metric": "cosine", "randomState": 42},
+        },
+        "atlas": {"url": "images/atlas_128.webp", "tileSize": 128, "cols": 2, "rows": 2},
+        "grid": {"cols": 2, "rows": 2},
+        "matrices": [
+            {
+                "id": "Mycielski/mycielskian2",
+                "slug": "Mycielski__mycielskian2",
+                "group": "Mycielski",
+                "name": "mycielskian2",
+                "kind": "undirected graph",
+                "nrows": 2,
+                "ncols": 2,
+                "nnz": 2,
+                "isBipartite": False,
+                "isReal": False,
+                "isBinary": True,
+                "is2d3d": False,
+                "isSpd": False,
+                "patternSymmetry": 1.0,
+                "numericSymmetry": 1.0,
+                "vLcc": 2,
+                "eLcc": 1,
+                "rawComponents": 1,
+                "layout": {
+                    "method": "DegTether",
+                    "backend": "Metal",
+                    "residency": "InCore",
+                    "optMs": 1.0,
+                    "prepMs": 0.5,
+                    "totalMs": 2.0,
+                    "peakRssMb": 12.0,
+                    "metalAllocMb": 1.0,
+                },
+                "umap": {"x": 0.2, "y": 0.2},
+                "grid": {"col": 0, "row": 0},
+                "atlasIndex": 0,
+                "topSimilar": [
+                    {"id": "Pajek/Cities", "score": 0.8},
+                    {"id": "DIMACS10/kron_g500-logn21", "score": 0.4},
+                ],
+                "thumbUrl": "images/thumbs/Mycielski__mycielskian2.webp",
+                "fullUrl": "images/full/Mycielski__mycielskian2.webp",
+                "suiteSparseUrl": "https://sparse.tamu.edu/Mycielski/mycielskian2",
+            },
+            {
+                "id": "Pajek/Cities",
+                "slug": "Pajek__Cities",
+                "group": "Pajek",
+                "name": "Cities",
+                "kind": "bipartite graph",
+                "nrows": 55,
+                "ncols": 46,
+                "nnz": 1342,
+                "isBipartite": True,
+                "isReal": True,
+                "isBinary": False,
+                "is2d3d": False,
+                "isSpd": False,
+                "patternSymmetry": 0.0,
+                "numericSymmetry": 0.0,
+                "vLcc": 101,
+                "eLcc": 1342,
+                "rawComponents": 1,
+                "layout": {
+                    "method": "DegTether",
+                    "backend": "Metal",
+                    "residency": "InCore",
+                    "optMs": 2.0,
+                    "prepMs": 1.0,
+                    "totalMs": 3.5,
+                    "peakRssMb": 14.0,
+                    "metalAllocMb": 1.5,
+                },
+                "umap": {"x": 0.5, "y": 0.5},
+                "grid": {"col": 1, "row": 0},
+                "atlasIndex": 1,
+                "topSimilar": [
+                    {"id": "Mycielski/mycielskian2", "score": 0.8},
+                    {"id": "DIMACS10/kron_g500-logn21", "score": 0.5},
+                ],
+                "thumbUrl": "images/thumbs/Pajek__Cities.webp",
+                "fullUrl": "images/full/Pajek__Cities.webp",
+                "suiteSparseUrl": "https://sparse.tamu.edu/Pajek/Cities",
+            },
+            {
+                "id": "DIMACS10/kron_g500-logn21",
+                "slug": "DIMACS10__kron_g500-logn21",
+                "group": "DIMACS10",
+                "name": "kron_g500-logn21",
+                "kind": "undirected graph",
+                "nrows": 2097152,
+                "ncols": 2097152,
+                "nnz": 182081864,
+                "isBipartite": False,
+                "isReal": False,
+                "isBinary": True,
+                "is2d3d": False,
+                "isSpd": False,
+                "patternSymmetry": 1.0,
+                "numericSymmetry": 1.0,
+                "vLcc": 1543901,
+                "eLcc": 91040932,
+                "rawComponents": 553251,
+                "layout": {
+                    "method": "Multilevel",
+                    "backend": "Metal",
+                    "residency": "OutOfCore",
+                    "optMs": 45000.0,
+                    "prepMs": 8000.0,
+                    "totalMs": 55000.0,
+                    "peakRssMb": 3200.0,
+                    "metalAllocMb": 1800.0,
+                },
+                "umap": {"x": 0.8, "y": 0.8},
+                "grid": {"col": 0, "row": 1},
+                "atlasIndex": 2,
+                "topSimilar": [
+                    {"id": "Pajek/Cities", "score": 0.5},
+                    {"id": "Mycielski/mycielskian2", "score": 0.4},
+                ],
+                "thumbUrl": "images/thumbs/DIMACS10__kron_g500-logn21.webp",
+                "fullUrl": "images/full/DIMACS10__kron_g500-logn21.webp",
+                "suiteSparseUrl": "https://sparse.tamu.edu/DIMACS10/kron_g500-logn21",
+            },
+        ],
+        "skipped": [],
+    }
+    validate_catalog_data(sample, web_public_dir=None, require_expanded_fields=True)
+
+
 def test_live_catalog_json_if_present() -> None:
     web_public = Path(__file__).resolve().parents[2] / "web" / "public"
     catalog_path = web_public / "data" / "catalog.json"
     if not catalog_path.is_file():
         pytest.skip("web/public/data/catalog.json not yet generated")
     data = json.loads(catalog_path.read_text(encoding="utf-8"))
-    validate_catalog_data(data, web_public_dir=web_public)
+    matrices = data.get("matrices", [])
+    has_expanded = len(matrices) > 330 or (bool(matrices) and "isBipartite" in matrices[0])
+    validate_catalog_data(data, web_public_dir=web_public, require_expanded_fields=has_expanded)

@@ -44,6 +44,24 @@ function createPlaceholderImage(): HTMLImageElement {
   return img;
 }
 
+function formatResidencyLabel(residency?: string): string | null {
+  if (!residency) return null;
+  const low = residency.trim().toLowerCase();
+  if (low === "incore" || low === "in-core" || low === "in_core") {
+    return "In-Core";
+  }
+  if (low === "outofcore" || low === "out-of-core" || low === "out_of_core" || low === "ooc") {
+    return "Out-of-Core";
+  }
+  return residency;
+}
+
+function formatLayoutLabel(matrix: CatalogMatrix): string {
+  const method = matrix.layout?.method || "DegTether";
+  const residency = formatResidencyLabel(matrix.layout?.residency);
+  return residency ? `${method} (${residency})` : method;
+}
+
 export class DetailModal {
   private readonly opts: DetailModalOptions;
   private fullImg: HTMLImageElement;
@@ -578,9 +596,12 @@ export class DetailModal {
       ["Kind", matrix.kind],
       ["Dimensions", `${formatInteger(matrix.nrows)} × ${formatInteger(matrix.ncols)}`],
       ["Nonzeros (NNZ)", formatInteger(matrix.nnz)],
+      ["LCC Vertices", formatInteger(matrix.vLcc)],
+      ["LCC Edges", formatInteger(matrix.eLcc)],
       ["Avg NNZ / Row", avgPerRow.toFixed(1)],
       ["Pattern Symmetry", `${(matrix.patternSymmetry * 100).toFixed(1)}%`],
       ["Numeric Symmetry", `${(matrix.numericSymmetry * 100).toFixed(1)}%`],
+      ["Layout", formatLayoutLabel(matrix)],
       ["Properties", formatMatrixProperties(matrix)],
     ]);
 

@@ -9,6 +9,9 @@ export interface CatalogViewOptions {
   onSelectMatrix: (matrix: CatalogMatrix) => void;
 }
 
+const CHUNK_THRESHOLD = 500;
+const CHUNK_SIZE = 160;
+
 export class CatalogView {
   private readonly sectionEl: HTMLElement;
   private readonly toolbarEl: HTMLElement;
@@ -19,6 +22,8 @@ export class CatalogView {
   private active = false;
   private dirty = true;
   private items: CatalogMatrix[] = [];
+  private renderToken = 0;
+  private renderRafId: number | null = null;
 
   constructor(options: CatalogViewOptions) {
     this.sectionEl = options.sectionEl;
@@ -32,6 +37,12 @@ export class CatalogView {
   setActive(active: boolean): void {
     this.active = active;
     this.sectionEl.hidden = !active;
+    if (!active && this.renderRafId !== null) {
+      cancelAnimationFrame(this.renderRafId);
+      this.renderRafId = null;
+      this.renderToken += 1;
+      this.dirty = true;
+    }
     if (active && this.dirty) {
       this.render();
     }
@@ -46,6 +57,11 @@ export class CatalogView {
   }
 
   private render(): void {
+    if (this.renderRafId !== null) {
+      cancelAnimationFrame(this.renderRafId);
+      this.renderRafId = null;
+    }
+    const token = ++this.renderToken;
     this.dirty = false;
     this.gridEl.replaceChildren();
 
@@ -57,51 +73,81 @@ export class CatalogView {
     this.toolbarEl.hidden = false;
     this.emptyEl.hidden = true;
 
-    const fragment = document.createDocumentFragment();
-    for (const matrix of this.items) {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "matrix-card";
-      card.addEventListener("click", () => this.onSelectMatrix(matrix));
+    const appendRange = (start: number, end: number): void => {
+      const fragment = document.createDocumentFragment();
+      for (let i = start; i < end; i += 1) {
+        fragment.appendChild(this.createCard(this.items[i]));
+      }
+      this.gridEl.appendChild(fragment);
+    };
 
-      const thumbWrap = document.createElement("div");
-      thumbWrap.className = "card-thumb-wrap";
-
-      const img = document.createElement("img");
-      img.className = "card-thumb";
-      img.src = assetUrl(matrix.thumbUrl);
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.width = 256;
-      img.height = 256;
-      img.alt = "";
-      thumbWrap.appendChild(img);
-
-      const body = document.createElement("div");
-      body.className = "card-body";
-
-      const titleRow = document.createElement("div");
-      titleRow.className = "card-title";
-      titleRow.textContent = matrix.id;
-
-      const badge = document.createElement("span");
-      badge.className = "kind-badge card-kind";
-      badge.textContent = matrix.kind;
-
-      const stats = document.createElement("div");
-      stats.className = "card-stats";
-      stats.append(
-        this.makeStat("Rows", formatCompact(matrix.nrows)),
-        this.makeStat("NNZ", formatCompact(matrix.nnz)),
-        this.makeStat("Sym", `${Math.round(matrix.patternSymmetry * 100)}%`),
-      );
-
-      body.append(titleRow, badge, stats);
-      card.append(thumbWrap, body);
-      fragment.appendChild(card);
+    if (this.items.length <= CHUNK_THRESHOLD) {
+      appendRange(0, this.items.length);
+      return;
     }
 
-    this.gridEl.appendChild(fragment);
+    let cursor = Math.min(CHUNK_SIZE, this.items.length);
+    appendRange(0, cursor);
+
+    const step = (): void => {
+      this.renderRafId = null;
+      if (token !== this.renderToken || !this.active) {
+        return;
+      }
+      const next = Math.min(cursor + CHUNK_SIZE, this.items.length);
+      appendRange(cursor, next);
+      cursor = next;
+      if (cursor < this.items.length) {
+        this.renderRafId = requestAnimationFrame(step);
+      }
+    };
+
+    if (cursor < this.items.length) {
+      this.renderRafId = requestAnimationFrame(step);
+    }
+  }
+
+  private createCard(matrix: CatalogMatrix): HTMLButtonElement {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "matrix-card";
+    card.addEventListener("click", () => this.onSelectMatrix(matrix));
+
+    const thumbWrap = document.createElement("div");
+    thumbWrap.className = "card-thumb-wrap";
+
+    const img = document.createElement("img");
+    img.className = "card-thumb";
+    img.src = assetUrl(matrix.thumbUrl);
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.width = 256;
+    img.height = 256;
+    img.alt = "";
+    thumbWrap.appendChild(img);
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "card-title";
+    titleRow.textContent = matrix.id;
+
+    const badge = document.createElement("span");
+    badge.className = "kind-badge card-kind";
+    badge.textContent = matrix.kind;
+
+    const stats = document.createElement("div");
+    stats.className = "card-stats";
+    stats.append(
+      this.makeStat("Rows", formatCompact(matrix.nrows)),
+      this.makeStat("NNZ", formatCompact(matrix.nnz)),
+      this.makeStat("Sym", `${Math.round(matrix.patternSymmetry * 100)}%`),
+    );
+
+    body.append(titleRow, badge, stats);
+    card.append(thumbWrap, body);
+    return card;
   }
 
   private makeStat(label: string, value: string): HTMLElement {
