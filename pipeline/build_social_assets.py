@@ -56,25 +56,38 @@ DEFAULT_FONT_SPEC = FontSpec(
         ("/System/Library/Fonts/Avenir Next.ttc", 0),
         ("/System/Library/Fonts/HelveticaNeue.ttc", 1),
         ("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 0),
+        ("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", 0),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 0),
+        ("/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf", 0),
     ],
     sans_semibold=[
         ("/System/Library/Fonts/Avenir Next.ttc", 2),
         ("/System/Library/Fonts/HelveticaNeue.ttc", 1),
         ("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 0),
+        ("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", 0),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 0),
+        ("/usr/share/fonts/truetype/ubuntu/Ubuntu-M.ttf", 0),
     ],
     sans_medium=[
         ("/System/Library/Fonts/Avenir Next.ttc", 5),
         ("/System/Library/Fonts/HelveticaNeue.ttc", 0),
         ("/System/Library/Fonts/Supplemental/Arial.ttf", 0),
+        ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", 0),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 0),
+        ("/usr/share/fonts/truetype/ubuntu/Ubuntu-M.ttf", 0),
     ],
     mono_regular=[
         ("/System/Library/Fonts/Menlo.ttc", 0),
         ("/System/Library/Fonts/Courier.ttc", 0),
+        ("/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf", 0),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 0),
     ],
     mono_bold=[
         ("/System/Library/Fonts/Menlo.ttc", 1),
         ("/System/Library/Fonts/Menlo.ttc", 0),
         ("/System/Library/Fonts/Courier.ttc", 0),
+        ("/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf", 0),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 0),
     ],
 )
 
@@ -89,7 +102,11 @@ def _load_font(
                 return ImageFont.truetype(path_str, size=size, index=index)
             except OSError:
                 continue
-    return ImageFont.load_default()
+    LOGGER.warning("No candidate TrueType font found; falling back to default font (size=%d)", size)
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 def _atomic_save_png(image: Image.Image, path: Path) -> int:

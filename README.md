@@ -25,8 +25,8 @@ Visual catalog and similarity map of **`2,849`** matrices (`2,171` square unipar
   - `web/public/images/atlas_128.webp` (`6912x6784`, `54x53` grid, `6,488,488` bytes / `6.49 MB`)
   - `web/public/images/full/*.webp` (`2,849` images, `2048x2048`, `quality=60, method=6`, `789,868,922` bytes / `789.87 MB`, max `1,128,224` bytes)
   - `web/public/images/thumbs/*.webp` (`2,849` images, `256x256`, `24,513,454` bytes / `24.51 MB`)
-  - `web/public/images/ogp.png` (`1200x630`, `77x37` grid, `614,285` bytes / `0.61 MB`)
-  - `social/sns_grid_showcase.png` (`2400x1800`, `77x37` grid, `3,109,415` bytes / `3.11 MB`)
+  - `web/public/images/ogp.png` (`1200x630`, `77x37` grid, `649,221` bytes / `0.65 MB`)
+  - `social/sns_grid_showcase.png` (`2400x1800`, `77x37` grid, `3,184,748` bytes / `3.18 MB`)
   - `social/sns_grid_pure.png` (`2400x1656`, `77x37` grid, `3,061,739` bytes / `3.06 MB`)
 
 ## Usage
