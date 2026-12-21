@@ -196,7 +196,7 @@ def test_build_stream_ooc_and_multilevel_ooc_cmds(tmp_path: Path) -> None:
     assert ooc_cmd[ooc_cmd.index("--refine-rounds") + 1] == "2"
     assert ooc_cmd[ooc_cmd.index("--refine-fp-policy") + 1] == "density-capped"
     assert ooc_cmd[ooc_cmd.index("--refine-density-cap-mult") + 1] == "2.0"
-    assert ooc_cmd[ooc_cmd.index("--ooc-refine-strategy") + 1] == "streaming-16bpn"
+    assert ooc_cmd[ooc_cmd.index("--ooc-refine-strategy") + 1] == "in-core-rayon"
     assert ooc_cmd[ooc_cmd.index("--ooc-anchor-strategy") + 1] == "disk-stream"
     assert ooc_cmd[ooc_cmd.index("--disk-floor-gib") + 1] == "10.0"
     assert ooc_cmd[ooc_cmd.index("--graph-component-scope") + 1] == "lcc"

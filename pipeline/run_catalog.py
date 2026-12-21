@@ -267,7 +267,7 @@ def _build_metal_ooc_multilevel_cmd(
         "--refine-density-cap-mult",
         "2.0",
         "--ooc-refine-strategy",
-        "streaming-16bpn",
+        "in-core-rayon",
         "--ooc-anchor-strategy",
         "disk-stream",
         "--disk-floor-gib",
