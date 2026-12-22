@@ -9,7 +9,12 @@ import pytest
 from PIL import Image
 
 from pipeline.mm_loader import write_edge_bin_v1
-from pipeline.renderer import render_graph_webp, render_graph_webp_gpu
+from pipeline.renderer import (
+    apply_asinh_midrank_cdf,
+    calibrate_asinh_midrank_cdf,
+    render_graph_webp,
+    render_graph_webp_gpu,
+)
 
 
 def _make_grid_plus_chain() -> tuple[np.ndarray, np.ndarray]:
@@ -142,3 +147,38 @@ def test_render_graph_webp_fail_fast_errors(tmp_path: Path) -> None:
             tmp_path / "b.webp",
             webp_quality=150,
         )
+
+
+def test_calibrate_asinh_midrank_cdf_zero_tail_drop() -> None:
+    cap = 1024
+    n_active = 2 * cap - 1
+    n_low = cap - 1
+    n_high = n_active - n_low
+
+    # Construct a 2D field with a low plateau in the first half and a high plateau in the tail.
+    active_vals = np.concatenate(
+        [
+            np.linspace(1.0, 2.0, n_low, dtype=np.float32),
+            np.linspace(50.0, 100.0, n_high, dtype=np.float32),
+        ]
+    )
+    field = np.zeros((64, 64), dtype=np.float32)
+    field.ravel()[:n_active] = active_vals
+
+    calib = calibrate_asinh_midrank_cdf(field, max_knots=cap)
+    assert calib.n_active == n_active
+    assert calib.sorted_knots.size == cap
+    assert calib.c_max == pytest.approx(100.0)
+
+    active_sorted = np.sort(active_vals)
+    xs = np.unique(active_sorted)
+    cdf_active = np.searchsorted(active_sorted, xs, side="right") / float(n_active)
+    cdf_knots = np.searchsorted(calib.sorted_knots, xs, side="right") / float(cap)
+    ks_err = float(np.max(np.abs(cdf_knots - cdf_active)))
+    assert ks_err < 2.0 / float(cap)
+
+    # Verify the tone-mapped mid-rank CDF differentiates the tail plateau rather than saturating.
+    mapped = apply_asinh_midrank_cdf(field, calib)
+    tail_vals = mapped.ravel()[n_low:n_active]
+    assert float(tail_vals[0]) < 0.75
+    assert float(tail_vals[-1]) == pytest.approx(1.0, abs=1e-3)

@@ -286,10 +286,8 @@ def calibrate_asinh_midrank_cdf(
     c_max = float(np.max(active))
     cap = max(int(max_knots), 1)
     if n_active > cap:
-        stride = max(n_active // cap, 1)
-        sub = active[::stride]
-        if sub.size > cap:
-            sub = sub[:cap]
+        idx = (np.arange(cap, dtype=np.int64) * n_active + (n_active // 2)) // cap
+        sub = active[np.minimum(idx, n_active - 1)]
         knots = np.sort(sub.astype(np.float32, copy=True))
         if knots[-1] < np.float32(c_max):
             knots[-1] = np.float32(c_max)
